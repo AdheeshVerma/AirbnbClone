@@ -258,6 +258,14 @@ This allows one booking to end on the same date another booking begins.
 - Successful bookings are persisted and confirmed in the UI.
 - The UI handles API validation and availability errors.
 
+> **CHECKPOINT 4 — COMPLETED (`feature/booking-flow`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/booking-flow`
+> - **Commits:** `233ab99` (`feat: implement booking validation and availability`), `fb67c8b` (`feat: implement booking creation and pricing`), `953a751` (`feat: build booking checkout experience`)
+> - **Checks passed:** `pytest` (19 passed), `ruff check`, `ruff format --check`, `mypy` (0 issues), `tsc --noEmit`, `eslint` (0 errors, 4 img warnings), `next build`
+> - **Key artifacts:** `BookingRepository`, `BookingService` with integer-cent pricing & transactional overlap guard (`existing.check_in < requested.check_out AND existing.check_out > requested.check_in`), `POST /api/bookings`, frontend `BookingSummaryPanel` with date picker, guest selector, estimate breakdown, and confirmation card.
+> - **Resume command:** `git checkout feature/booking-flow` (or `git checkout 953a751`)
+
 ---
 
 ## Feature 5 — Trips Management
