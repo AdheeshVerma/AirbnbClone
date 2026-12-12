@@ -7,7 +7,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.db.session import init_db
-from app.routers import auth, bookings, health, host, listings, reviews, users, wishlists
+from app.routers import (
+    auth,
+    bookings,
+    health,
+    host,
+    listings,
+    notifications,
+    reviews,
+    users,
+    wishlists,
+)
 
 
 @asynccontextmanager
@@ -42,6 +52,7 @@ def create_app() -> FastAPI:
     app.include_router(host.router)
     app.include_router(wishlists.router)
     app.include_router(reviews.router)
+    app.include_router(notifications.router)
     return app
 
 

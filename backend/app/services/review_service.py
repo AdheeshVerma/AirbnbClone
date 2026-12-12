@@ -4,6 +4,7 @@ from app.models.user import User
 from app.repositories.listing_repository import ListingRepository
 from app.repositories.review_repository import ReviewRepository
 from app.schemas.review import ReviewCreate, ReviewUpdate
+from app.services.notification_service import NotificationService
 
 
 class ReviewService:
@@ -13,9 +14,12 @@ class ReviewService:
         self,
         review_repository: ReviewRepository,
         listing_repository: ListingRepository,
+        *,
+        notification_service: NotificationService | None = None,
     ) -> None:
         self._reviews = review_repository
         self._listings = listing_repository
+        self._notifications = notification_service
 
     def list_listing_reviews(self, listing_id: int) -> list[Review]:
         listing = self._listings.get_by_id(listing_id)
@@ -41,7 +45,16 @@ class ReviewService:
             rating=payload.rating,
             comment=payload.comment.strip(),
         )
-        return self._reviews.create(review, listing)
+        created = self._reviews.create(review, listing)
+        if self._notifications is not None and listing.host_id != author.id:
+            self._notifications.notify(
+                user_id=listing.host_id,
+                kind="new_review",
+                title="New review received",
+                message=f"{author.name} left a {payload.rating}-star review on {listing.title}.",
+                link_url=f"/listing/{listing.id}#reviews",
+            )
+        return created
 
     def update_review(self, review_id: int, payload: ReviewUpdate, actor: User) -> Review:
         review = self._reviews.get_by_id(review_id)

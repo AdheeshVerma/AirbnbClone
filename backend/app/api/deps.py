@@ -9,12 +9,14 @@ from app.db.session import get_db
 from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.listing_repository import ListingRepository
+from app.repositories.notification_repository import NotificationRepository
 from app.repositories.review_repository import ReviewRepository
 from app.repositories.user_repository import UserRepository
 from app.repositories.wishlist_repository import WishlistRepository
 from app.services.auth_service import AuthService
 from app.services.booking_service import BookingService
 from app.services.listing_service import ListingService
+from app.services.notification_service import NotificationService
 from app.services.review_service import ReviewService
 from app.services.user_service import UserService
 from app.services.wishlist_service import WishlistService
@@ -53,9 +55,20 @@ def get_booking_repository(db: DbSession) -> BookingRepository:
     return BookingRepository(db)
 
 
+def get_notification_repository(db: DbSession) -> NotificationRepository:
+    return NotificationRepository(db)
+
+
+def get_notification_service(
+    notification_repo: Annotated[NotificationRepository, Depends(get_notification_repository)],
+) -> NotificationService:
+    return NotificationService(notification_repo)
+
+
 def get_booking_service(
     booking_repo: Annotated[BookingRepository, Depends(get_booking_repository)],
     listing_repo: Annotated[ListingRepository, Depends(get_listing_repository)],
+    notification_service: Annotated[NotificationService, Depends(get_notification_service)],
     settings: AppSettings,
 ) -> BookingService:
     return BookingService(
@@ -63,6 +76,7 @@ def get_booking_service(
         listing_repo,
         timezone=settings.timezone,
         service_fee_rate_bps=settings.service_fee_rate_bps,
+        notification_service=notification_service,
     )
 
 
@@ -84,8 +98,13 @@ def get_review_repository(db: DbSession) -> ReviewRepository:
 def get_review_service(
     review_repo: Annotated[ReviewRepository, Depends(get_review_repository)],
     listing_repo: Annotated[ListingRepository, Depends(get_listing_repository)],
+    notification_service: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> ReviewService:
-    return ReviewService(review_repo, listing_repo)
+    return ReviewService(
+        review_repo,
+        listing_repo,
+        notification_service=notification_service,
+    )
 
 
 def get_current_user(

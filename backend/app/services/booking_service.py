@@ -7,6 +7,7 @@ from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.listing_repository import ListingRepository
 from app.schemas.booking import BookingCreate
+from app.services.notification_service import NotificationService
 
 
 def calculate_booking_pricing(
@@ -33,11 +34,13 @@ class BookingService:
         *,
         timezone: ZoneInfo,
         service_fee_rate_bps: int,
+        notification_service: NotificationService | None = None,
     ) -> None:
         self._bookings = booking_repository
         self._listings = listing_repository
         self._timezone = timezone
         self._service_fee_rate_bps = service_fee_rate_bps
+        self._notifications = notification_service
 
     def _today(self) -> date:
         return datetime.now(self._timezone).date()
@@ -101,7 +104,29 @@ class BookingService:
                 total_price_cents=total_price_cents,
                 status=BookingStatus.CONFIRMED.value,
             )
-            return self._bookings.create(booking)
+            created = self._bookings.create(booking)
+            if self._notifications is not None:
+                self._notifications.notify(
+                    user_id=guest.id,
+                    kind="booking_confirmed",
+                    title="Booking confirmed",
+                    message=(
+                        f"Your stay at {listing.title} "
+                        f"({payload.check_in} to {payload.check_out}) is confirmed."
+                    ),
+                    link_url="/trips",
+                )
+                self._notifications.notify(
+                    user_id=listing.host_id,
+                    kind="new_booking",
+                    title="New reservation received",
+                    message=(
+                        f"{guest.name} booked {listing.title} "
+                        f"({payload.check_in} to {payload.check_out})."
+                    ),
+                    link_url="/host",
+                )
+            return created
         except Exception:
             self._bookings.rollback()
             raise
@@ -136,4 +161,23 @@ class BookingService:
                 code="BOOKING_ALREADY_CANCELLED",
             )
         booking.status = BookingStatus.CANCELLED.value
-        return self._bookings.save(booking)
+        updated = self._bookings.save(booking)
+        if self._notifications is not None:
+            listing = self._listings.get_by_id(booking.listing_id, include_inactive=True)
+            title_label = listing.title if listing is not None else "your stay"
+            self._notifications.notify(
+                user_id=booking.guest_id,
+                kind="booking_cancelled",
+                title="Booking cancelled",
+                message=f"Your reservation for {title_label} has been cancelled.",
+                link_url="/trips",
+            )
+            if listing is not None and listing.host_id != actor.id:
+                self._notifications.notify(
+                    user_id=listing.host_id,
+                    kind="booking_cancelled",
+                    title="Reservation cancelled",
+                    message=f"{actor.name} cancelled their booking for {title_label}.",
+                    link_url="/host",
+                )
+        return updated
