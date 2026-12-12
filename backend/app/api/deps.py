@@ -7,8 +7,10 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ValidationError
 from app.db.session import get_db
 from app.models.user import User
+from app.repositories.booking_repository import BookingRepository
 from app.repositories.listing_repository import ListingRepository
 from app.repositories.user_repository import UserRepository
+from app.services.booking_service import BookingService
 from app.services.listing_service import ListingService
 from app.services.user_service import UserService
 
@@ -34,6 +36,23 @@ def get_listing_service(
     listing_repo: Annotated[ListingRepository, Depends(get_listing_repository)],
 ) -> ListingService:
     return ListingService(listing_repo)
+
+
+def get_booking_repository(db: DbSession) -> BookingRepository:
+    return BookingRepository(db)
+
+
+def get_booking_service(
+    booking_repo: Annotated[BookingRepository, Depends(get_booking_repository)],
+    listing_repo: Annotated[ListingRepository, Depends(get_listing_repository)],
+    settings: AppSettings,
+) -> BookingService:
+    return BookingService(
+        booking_repo,
+        listing_repo,
+        timezone=settings.timezone,
+        service_fee_rate_bps=settings.service_fee_rate_bps,
+    )
 
 
 def get_current_user(

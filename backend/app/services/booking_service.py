@@ -1,0 +1,107 @@
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+from app.core.errors import ConflictError, NotFoundError, ValidationError
+from app.models.booking import Booking, BookingStatus
+from app.models.user import User
+from app.repositories.booking_repository import BookingRepository
+from app.repositories.listing_repository import ListingRepository
+from app.schemas.booking import BookingCreate
+
+
+def calculate_booking_pricing(
+    *,
+    nightly_rate_cents: int,
+    cleaning_fee_cents: int,
+    nights: int,
+    service_fee_rate_bps: int,
+) -> tuple[int, int, int, int]:
+    """Compute subtotal, cleaning fee, service fee, and total in integer cents."""
+    subtotal_cents = nightly_rate_cents * nights
+    service_fee_cents = (subtotal_cents * service_fee_rate_bps + 5000) // 10000
+    total_price_cents = subtotal_cents + cleaning_fee_cents + service_fee_cents
+    return subtotal_cents, cleaning_fee_cents, service_fee_cents, total_price_cents
+
+
+class BookingService:
+    """Use cases for booking creation, availability, and pricing."""
+
+    def __init__(
+        self,
+        booking_repository: BookingRepository,
+        listing_repository: ListingRepository,
+        *,
+        timezone: ZoneInfo,
+        service_fee_rate_bps: int,
+    ) -> None:
+        self._bookings = booking_repository
+        self._listings = listing_repository
+        self._timezone = timezone
+        self._service_fee_rate_bps = service_fee_rate_bps
+
+    def _today(self) -> date:
+        return datetime.now(self._timezone).date()
+
+    def create_booking(self, payload: BookingCreate, guest: User) -> Booking:
+        today = self._today()
+        if payload.check_in < today:
+            raise ValidationError(
+                "Check-in date cannot be in the past.",
+                code="PAST_CHECK_IN",
+            )
+        if payload.check_out <= payload.check_in:
+            raise ValidationError(
+                "Check-out date must be after check-in date.",
+                code="INVALID_DATE_RANGE",
+            )
+
+        listing = self._listings.get_by_id(payload.listing_id)
+        if listing is None:
+            raise NotFoundError("Listing not found.", code="LISTING_NOT_FOUND")
+
+        if payload.guests > listing.max_guests:
+            raise ValidationError(
+                f"This stay accommodates up to {listing.max_guests} guests.",
+                code="EXCEEDS_GUEST_CAPACITY",
+            )
+
+        try:
+            has_conflict = self._bookings.has_overlapping_confirmed_booking(
+                listing_id=listing.id,
+                check_in=payload.check_in,
+                check_out=payload.check_out,
+            )
+            if has_conflict:
+                raise ConflictError(
+                    "The property is unavailable for these dates.",
+                    code="BOOKING_CONFLICT",
+                )
+
+            nights = (payload.check_out - payload.check_in).days
+            subtotal_cents, cleaning_fee_cents, service_fee_cents, total_price_cents = (
+                calculate_booking_pricing(
+                    nightly_rate_cents=listing.price_per_night_cents,
+                    cleaning_fee_cents=listing.cleaning_fee_cents,
+                    nights=nights,
+                    service_fee_rate_bps=self._service_fee_rate_bps,
+                )
+            )
+
+            booking = Booking(
+                listing_id=listing.id,
+                guest_id=guest.id,
+                check_in=payload.check_in,
+                check_out=payload.check_out,
+                guests=payload.guests,
+                nights=nights,
+                nightly_rate_cents=listing.price_per_night_cents,
+                subtotal_cents=subtotal_cents,
+                cleaning_fee_cents=cleaning_fee_cents,
+                service_fee_cents=service_fee_cents,
+                total_price_cents=total_price_cents,
+                status=BookingStatus.CONFIRMED.value,
+            )
+            return self._bookings.create(booking)
+        except Exception:
+            self._bookings.rollback()
+            raise
