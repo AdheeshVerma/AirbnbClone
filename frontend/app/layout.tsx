@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="flex min-h-screen flex-col bg-white font-sans text-ink antialiased">
         <UserProvider>
           <Navbar />
-          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-10">
+          <main className="mx-auto w-full max-w-[1800px] flex-1 px-4 py-4 sm:px-6 lg:px-10">
             {children}
           </main>
           <Footer />

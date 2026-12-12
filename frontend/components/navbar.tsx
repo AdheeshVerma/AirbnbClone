@@ -47,14 +47,15 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-surface-border bg-white">
-      <div className="mx-auto flex h-20 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
-        {/* Clean Belo logo mark matching screenshot */}
+      <div className="mx-auto flex h-20 max-w-[1800px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+        {/* Belo logo mark + desktop wordmark matching airbnb.co.in */}
         <Link
           href="/"
           className="flex shrink-0 items-center gap-1.5 text-brand transition hover:opacity-90"
           aria-label="Airbnb home"
         >
           <AirbnbMark />
+          <span className="hidden text-[21px] font-bold tracking-tight lg:inline">airbnb</span>
         </Link>
 
         {/* Center nav tabs matching airbnb.co.in */}

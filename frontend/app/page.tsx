@@ -44,7 +44,7 @@ function ListingSectionRow({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
         {items.map((listing) => (
           <ListingCard key={listing.id} listing={listing} />
         ))}
@@ -134,12 +134,12 @@ function ExploreContent() {
   };
 
   const guestFavourites = useMemo(
-    () => (data?.items ?? []).filter((item) => item.rating >= 4.9).slice(0, 5),
+    () => (data?.items ?? []).filter((item) => item.rating >= 4.9).slice(0, 7),
     [data],
   );
   const popularHomes = useMemo(() => {
     const favIds = new Set(guestFavourites.map((item) => item.id));
-    return (data?.items ?? []).filter((item) => !favIds.has(item.id)).slice(0, 5);
+    return (data?.items ?? []).filter((item) => !favIds.has(item.id)).slice(0, 7);
   }, [data, guestFavourites]);
   const moreStays = useMemo(() => {
     const shownIds = new Set([...guestFavourites, ...popularHomes].map((item) => item.id));
@@ -147,7 +147,7 @@ function ExploreContent() {
   }, [data, guestFavourites, popularHomes]);
 
   return (
-    <div className="space-y-8 pb-8">
+    <div className="space-y-6 pb-8">
       <SearchFilters
         key={searchParams.toString()}
         initialValues={currentFilters}
@@ -157,8 +157,8 @@ function ExploreContent() {
 
       {loading ? (
         <div className="space-y-8">
-          <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {Array.from({ length: 10 }).map((_, idx) => (
+          <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
+            {Array.from({ length: 14 }).map((_, idx) => (
               <div key={idx} className="animate-pulse space-y-2">
                 <div className="aspect-square rounded-xl bg-surface-soft" />
                 <div className="h-3.5 w-3/4 rounded bg-surface-soft" />
@@ -212,7 +212,7 @@ function ExploreContent() {
               <p className="text-xs font-medium text-ink-muted">
                 {data.total} {data.total === 1 ? "stay" : "stays"} found
               </p>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
                 {data.items.map((listing) => (
                   <ListingCard key={listing.id} listing={listing} />
                 ))}

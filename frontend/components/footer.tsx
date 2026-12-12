@@ -4,7 +4,7 @@ import { Globe } from "lucide-react";
 export function Footer() {
   return (
     <footer className="mt-16 border-t border-surface-border bg-surface-soft">
-      <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-[1800px] px-4 py-10 sm:px-6 lg:px-10">
         <div className="grid grid-cols-1 gap-8 pb-8 text-sm sm:grid-cols-3">
           <div className="space-y-2.5">
             <h3 className="font-semibold text-ink">Support</h3>

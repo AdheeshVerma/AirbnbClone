@@ -425,10 +425,10 @@ export function SearchFilters({ initialValues, onApply, onReset }: SearchFilters
             <button
               type="submit"
               aria-label="Search stays"
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] px-5 text-sm font-semibold text-white transition hover:opacity-95"
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] text-sm font-semibold text-white transition hover:opacity-95 px-5 sm:px-0 sm:w-12"
             >
               <Search className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-              <span>Search</span>
+              <span className="sm:hidden">Search</span>
             </button>
           </div>
         </div>
@@ -615,61 +615,64 @@ export function SearchFilters({ initialValues, onApply, onReset }: SearchFilters
           </div>
         )}
 
-        {/* Compact secondary Price filter toggle */}
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowPriceFilters((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
-              showPriceFilters
-                ? "border-ink bg-surface-soft text-ink"
-                : "border-neutral-300 bg-white text-ink-muted hover:border-ink hover:text-ink"
-            }`}
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            Price filter
-          </button>
+        {/* Compact optional price controls shown only when toggled or filtered */}
+        {(showPriceFilters ||
+          Boolean(
+            location || minPrice || maxPrice || totalGuests > 0 || propertyType || checkIn || checkOut,
+          )) && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPriceFilters((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium transition ${
+                showPriceFilters
+                  ? "border-ink bg-surface-soft text-ink"
+                  : "border-neutral-300 bg-white text-ink-muted hover:border-ink hover:text-ink"
+              }`}
+            >
+              <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+              Price filter
+            </button>
 
-          {showPriceFilters && (
-            <>
-              <label className="flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-xs">
-                <span className="font-semibold text-ink">Min ($)</span>
-                <input
-                  id="filter-min-price"
-                  type="text"
-                  inputMode="numeric"
-                  value={minPrice}
-                  onChange={(e) => setMinPrice(e.target.value.replace(/[^0-9]/g, ""))}
-                  placeholder="Any"
-                  className="w-14 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none"
-                />
-              </label>
-              <label className="flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-xs">
-                <span className="font-semibold text-ink">Max ($)</span>
-                <input
-                  id="filter-max-price"
-                  type="text"
-                  inputMode="numeric"
-                  value={maxPrice}
-                  onChange={(e) => setMaxPrice(e.target.value.replace(/[^0-9]/g, ""))}
-                  placeholder="Any"
-                  className="w-14 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none"
-                />
-              </label>
-            </>
-          )}
+            {showPriceFilters && (
+              <>
+                <label className="flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-xs">
+                  <span className="font-semibold text-ink">Min ($)</span>
+                  <input
+                    id="filter-min-price"
+                    type="text"
+                    inputMode="numeric"
+                    value={minPrice}
+                    onChange={(e) => setMinPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                    placeholder="Any"
+                    className="w-14 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none"
+                  />
+                </label>
+                <label className="flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-xs">
+                  <span className="font-semibold text-ink">Max ($)</span>
+                  <input
+                    id="filter-max-price"
+                    type="text"
+                    inputMode="numeric"
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                    placeholder="Any"
+                    className="w-14 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none"
+                  />
+                </label>
+              </>
+            )}
 
-          {(location || minPrice || maxPrice || totalGuests > 0 || propertyType || checkIn || checkOut) && (
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:border-ink hover:text-ink"
+              className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white px-3 py-1 text-xs font-medium text-ink-muted transition hover:border-ink hover:text-ink"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               Clear
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </form>
     </div>
   );
