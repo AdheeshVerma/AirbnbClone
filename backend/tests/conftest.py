@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.db.seed import seed_users
+from app.db.seed import seed_listings, seed_users
 from app.db.session import create_db_engine, get_db, init_db
 from app.main import create_app
 
@@ -34,7 +34,8 @@ def db_session(test_engine: Engine) -> Generator[Session, None, None]:
 
 @pytest.fixture()
 def seeded_db(db_session: Session) -> Session:
-    seed_users(db_session)
+    users = seed_users(db_session)
+    seed_listings(db_session, users)
     return db_session
 
 
