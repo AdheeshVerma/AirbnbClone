@@ -129,3 +129,75 @@ def test_booking_rejects_guest_count_over_capacity(client: TestClient) -> None:
     )
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "EXCEEDS_GUEST_CAPACITY"
+
+
+def test_list_my_bookings_and_cancel_frees_dates(client: TestClient) -> None:
+    listing = _first_listing(client)
+    start = date.today() + timedelta(days=50)
+    end = start + timedelta(days=3)
+
+    created = client.post(
+        "/api/bookings",
+        json={
+            "listing_id": listing["id"],
+            "check_in": start.isoformat(),
+            "check_out": end.isoformat(),
+            "guests": 1,
+        },
+    )
+    assert created.status_code == 201
+    booking_id = created.json()["id"]
+
+    trips = client.get("/api/bookings/me")
+    assert trips.status_code == 200
+    assert any(b["id"] == booking_id for b in trips.json())
+
+    # Cancel booking
+    cancelled = client.post(f"/api/bookings/{booking_id}/cancel")
+    assert cancelled.status_code == 200
+    assert cancelled.json()["status"] == "cancelled"
+
+    # Re-cancelling returns 409
+    second_cancel = client.post(f"/api/bookings/{booking_id}/cancel")
+    assert second_cancel.status_code == 409
+    assert second_cancel.json()["error"]["code"] == "BOOKING_ALREADY_CANCELLED"
+
+    # Dates are now available again since only confirmed bookings block availability
+    rebook = client.post(
+        "/api/bookings",
+        json={
+            "listing_id": listing["id"],
+            "check_in": start.isoformat(),
+            "check_out": end.isoformat(),
+            "guests": 1,
+        },
+    )
+    assert rebook.status_code == 201
+
+
+def test_cannot_cancel_another_users_booking(client: TestClient) -> None:
+    listing = _first_listing(client)
+    start = date.today() + timedelta(days=60)
+    end = start + timedelta(days=2)
+
+    created = client.post(
+        "/api/bookings",
+        json={
+            "listing_id": listing["id"],
+            "check_in": start.isoformat(),
+            "check_out": end.isoformat(),
+            "guests": 1,
+        },
+    )
+    assert created.status_code == 201
+    booking_id = created.json()["id"]
+
+    users = client.get("/api/users").json()
+    other_user = next(u for u in users if u["email"] != "guest@example.com")
+
+    forbidden = client.post(
+        f"/api/bookings/{booking_id}/cancel",
+        headers={"X-User-Id": str(other_user["id"])},
+    )
+    assert forbidden.status_code == 403
+    assert forbidden.json()["error"]["code"] == "FORBIDDEN_BOOKING_ACTION"
