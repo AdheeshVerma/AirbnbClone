@@ -60,11 +60,12 @@ export function ReviewsSection({
     ? reviews.find((r) => r.author_id === currentUser.id) ?? null
     : null;
 
-  const displayCount = reviews.length > 0 ? reviews.length : initialReviewCount;
-  const displayRating =
-    reviews.length > 0
+  const displayCount = loading ? initialReviewCount : reviews.length;
+  const displayRating = loading
+    ? initialRating
+    : reviews.length > 0
       ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(2))
-      : initialRating;
+      : 0;
 
   const syncStats = (nextList: ReviewResponse[]) => {
     if (!onStatsChange) return;
@@ -152,7 +153,9 @@ export function ReviewsSection({
         <h3 className="flex items-center gap-2 text-[22px] font-semibold text-ink">
           <Star className="h-5 w-5 fill-ink text-ink" aria-hidden="true" />
           <span>
-            {displayRating.toFixed(2)} · {displayCount} {displayCount === 1 ? "review" : "reviews"}
+            {displayCount > 0
+              ? `${displayRating.toFixed(2)} · ${displayCount} ${displayCount === 1 ? "review" : "reviews"}`
+              : "No reviews yet"}
           </span>
         </h3>
 

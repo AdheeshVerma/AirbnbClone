@@ -519,9 +519,11 @@ function CheckoutContent() {
               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-medium text-ink">
                 <span className="inline-flex items-center gap-1">
                   <Star className="h-3 w-3 fill-ink text-ink" aria-hidden="true" />
-                  {listing.rating.toFixed(2)} ({listing.review_count})
+                  {listing.review_count > 0
+                    ? `${listing.rating.toFixed(2)} (${listing.review_count})`
+                    : "New"}
                 </span>
-                {listing.rating >= 4.9 && (
+                {listing.review_count > 0 && listing.rating >= 4.9 && (
                   <span className="inline-flex items-center gap-1 text-ink-muted">
                     <Trophy className="h-3 w-3 text-ink" aria-hidden="true" />
                     Guest favourite

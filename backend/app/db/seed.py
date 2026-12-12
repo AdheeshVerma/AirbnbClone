@@ -1,12 +1,13 @@
 import logging
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.db.session import SessionLocal, init_db
 from app.models.listing import Listing
+from app.models.review import Review
 from app.models.user import User, UserRole
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,24 @@ DEMO_USERS: list[dict[str, Any]] = [
         "avatar_url": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
         "bio": "Outdoor lover hosting mountain cabins and desert escapes.",
         "is_superhost": True,
+    },
+    {
+        "name": "Arjun Mehta",
+        "email": "arjun.guest@example.com",
+        "password": "Guest@123",
+        "role": UserRole.GUEST.value,
+        "avatar_url": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80",
+        "bio": "Weekend traveller who appreciates clean architecture and quiet mornings.",
+        "is_superhost": False,
+    },
+    {
+        "name": "Sophia Lin",
+        "email": "sophia.guest@example.com",
+        "password": "Guest@123",
+        "role": UserRole.GUEST.value,
+        "avatar_url": "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80",
+        "bio": "Remote product designer exploring scenic homes around the world.",
+        "is_superhost": False,
     },
 ]
 
@@ -393,6 +412,85 @@ def seed_listings(db: Session, users_by_email: dict[str, User]) -> list[Listing]
     return listings
 
 
+DEMO_REVIEW_TEMPLATES: list[tuple[str, int, str]] = [
+    (
+        "arjun.guest@example.com",
+        5,
+        "Spotless space with stunning natural light. Check-in was effortless and the location "
+        "felt calm yet close to everything we wanted to explore.",
+    ),
+    (
+        "sophia.guest@example.com",
+        5,
+        "Thoughtfully designed interiors and super fast wifi for working remotely. "
+        "Would happily book this stay again on my next trip.",
+    ),
+    (
+        "guest@example.com",
+        4,
+        "Very comfortable and accurately pictured. Great communication from the host "
+        "throughout our entire stay.",
+    ),
+]
+
+
+def seed_reviews(
+    db: Session,
+    users_by_email: dict[str, User],
+    listings: list[Listing],
+) -> int:
+    """Idempotently seed real reviews and recompute rating/review_count for each listing."""
+    created_count = 0
+    for idx, listing in enumerate(listings):
+        # Assign 2-3 reviews per listing deterministically using non-host reviewers.
+        for template_idx, (email, rating, comment) in enumerate(DEMO_REVIEW_TEMPLATES):
+            if email not in users_by_email:
+                continue
+            # Rotate ratings slightly across listings for realistic averages.
+            if template_idx == 2 and idx % 3 == 0:
+                continue
+            author = users_by_email[email]
+            if author.id == listing.host_id:
+                continue
+            existing = db.scalar(
+                select(Review).where(
+                    Review.listing_id == listing.id,
+                    Review.author_id == author.id,
+                )
+            )
+            if existing is None:
+                adjusted_rating = rating
+                if template_idx == 1 and idx % 4 == 1:
+                    adjusted_rating = 4
+                db.add(
+                    Review(
+                        listing_id=listing.id,
+                        author_id=author.id,
+                        rating=adjusted_rating,
+                        comment=comment,
+                    )
+                )
+                created_count += 1
+        db.flush()
+
+    # Sync rating and review_count for ALL listings in the DB so unreviewed stays show 0.0 / 0.
+    all_listings = list(db.scalars(select(Listing)).all())
+    for listing in all_listings:
+        stats_row = db.execute(
+            select(func.avg(Review.rating), func.count(Review.id)).where(
+                Review.listing_id == listing.id
+            )
+        ).one()
+        avg_val = stats_row[0]
+        count_val = stats_row[1]
+        listing.rating = round(float(avg_val), 2) if avg_val is not None else 0.0
+        listing.review_count = int(count_val or 0)
+        db.add(listing)
+
+    db.commit()
+    return created_count
+
+
 def run_seed(db: Session | None = None) -> None:
     """Initialize schema and seed deterministic demo data."""
     init_db()
@@ -401,7 +499,13 @@ def run_seed(db: Session | None = None) -> None:
     try:
         users = seed_users(session)
         listings = seed_listings(session, users)
-        logger.info("Seeded %d demo users and %d demo listings.", len(users), len(listings))
+        reviews_added = seed_reviews(session, users, listings)
+        logger.info(
+            "Seeded %d demo users, %d demo listings, and %d new reviews.",
+            len(users),
+            len(listings),
+            reviews_added,
+        )
     finally:
         if owns_session:
             session.close()

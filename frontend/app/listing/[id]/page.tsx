@@ -215,9 +215,17 @@ export default function ListingDetailsPage() {
             </p>
             <div className="flex items-center gap-1.5 pt-1 text-sm font-semibold text-ink">
               <Star className="h-3.5 w-3.5 fill-ink text-ink" aria-hidden="true" />
-              <span>{listing.rating.toFixed(2)}</span>
-              <span>·</span>
-              <span className="underline">{listing.review_count} reviews</span>
+              {listing.review_count > 0 ? (
+                <>
+                  <span>{listing.rating.toFixed(2)}</span>
+                  <span>·</span>
+                  <a href="#reviews" className="underline">
+                    {listing.review_count} {listing.review_count === 1 ? "review" : "reviews"}
+                  </a>
+                </>
+              ) : (
+                <span>New</span>
+              )}
             </div>
           </div>
 
