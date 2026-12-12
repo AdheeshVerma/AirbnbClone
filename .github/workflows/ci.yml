@@ -56,6 +56,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare placeholder env file
+        run: cp backend/.env.example backend/.env
       - name: Validate docker-compose.yml
         run: docker compose config --quiet
       - name: Build backend image
