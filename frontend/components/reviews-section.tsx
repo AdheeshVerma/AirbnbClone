@@ -22,6 +22,7 @@ import {
 import type { ReviewResponse } from "@/features/reviews/schemas";
 import { getUserFacingErrorMessage } from "@/lib/api-error";
 import { formatShortDate } from "@/lib/format";
+import { useToast } from "@/lib/toast-context";
 import { useCurrentUser } from "@/lib/user-context";
 
 interface ReviewsSectionProps {
@@ -156,6 +157,7 @@ export function ReviewsSection({
   onStatsChange,
 }: ReviewsSectionProps) {
   const { currentUser, isAuthenticated, openAuthModal } = useCurrentUser();
+  const toast = useToast();
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -280,9 +282,11 @@ export function ReviewsSection({
       if (editingReview) {
         const updated = await updateReview(editingReview.id, { rating, comment });
         nextList = reviews.map((r) => (r.id === updated.id ? updated : r));
+        toast.success("Review updated.");
       } else {
         const created = await createReview(listingId, { rating, comment });
         nextList = [created, ...reviews];
+        toast.success("Review posted. Thank you!");
       }
       setReviews(nextList);
       syncStats(nextList);
@@ -304,6 +308,7 @@ export function ReviewsSection({
       const nextList = reviews.filter((r) => r.id !== reviewId);
       setReviews(nextList);
       syncStats(nextList);
+      toast.info("Review deleted.");
       if (editingReview?.id === reviewId) {
         setShowForm(false);
         setEditingReview(null);

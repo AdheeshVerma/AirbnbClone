@@ -7,6 +7,7 @@ import {
   fetchWishlistIds,
   removeListingFromWishlist,
 } from "@/features/wishlists/api";
+import { useToast } from "@/lib/toast-context";
 import { useCurrentUser } from "@/lib/user-context";
 
 interface WishlistContextValue {
@@ -20,6 +21,7 @@ const WishlistContext = createContext<WishlistContextValue | null>(null);
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const { currentUser, isAuthenticated, isLoading, openAuthModal } = useCurrentUser();
+  const toast = useToast();
   const [savedIds, setSavedIds] = useState<Set<number>>(new Set());
 
   const refreshWishlistIds = useCallback(async () => {
@@ -61,8 +63,10 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       try {
         if (wasSaved) {
           await removeListingFromWishlist(listingId);
+          toast.info("Removed from wishlists.");
         } else {
           await addListingToWishlist(listingId);
+          toast.success("Saved to wishlists.");
         }
       } catch {
         // Revert optimistic update on failure.
@@ -72,9 +76,10 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           else next.delete(listingId);
           return next;
         });
+        toast.error("Could not update wishlist. Please try again.");
       }
     },
-    [isAuthenticated, openAuthModal, savedIds],
+    [isAuthenticated, openAuthModal, savedIds, toast],
   );
 
   return (

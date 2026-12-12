@@ -21,6 +21,7 @@ import { fetchListingById } from "@/features/listings/api";
 import type { ListingDetail } from "@/features/listings/schemas";
 import { getUserFacingErrorMessage } from "@/lib/api-error";
 import { formatCurrencyCents, formatShortDate } from "@/lib/format";
+import { useToast } from "@/lib/toast-context";
 import { useCurrentUser } from "@/lib/user-context";
 
 const SERVICE_FEE_BPS = 1200;
@@ -39,6 +40,7 @@ function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { currentUser, isAuthenticated, openAuthModal } = useCurrentUser();
+  const toast = useToast();
 
   const listingId = Number(searchParams.get("listingId"));
   const checkIn = searchParams.get("checkIn") ?? "";
@@ -155,8 +157,11 @@ function CheckoutContent() {
         guests,
       });
       setConfirmedBooking(booking);
+      toast.success(`Reservation #ST-${booking.id} confirmed!`);
     } catch (err) {
-      setBookingError(getUserFacingErrorMessage(err));
+      const msg = getUserFacingErrorMessage(err);
+      setBookingError(msg);
+      toast.error(msg);
     } finally {
       setProcessing(false);
     }

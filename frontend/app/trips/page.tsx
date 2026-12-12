@@ -7,10 +7,12 @@ import { TripCard } from "@/components/trip-card";
 import { cancelBooking, fetchMyBookings } from "@/features/bookings/api";
 import type { BookingDetail } from "@/features/bookings/schemas";
 import { getUserFacingErrorMessage } from "@/lib/api-error";
+import { useToast } from "@/lib/toast-context";
 import { useCurrentUser } from "@/lib/user-context";
 
 export default function TripsPage() {
   const { currentUser, isAuthenticated, isLoading: userLoading, openAuthModal } = useCurrentUser();
+  const toast = useToast();
   const [bookings, setBookings] = useState<BookingDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,8 +46,11 @@ export default function TripsPage() {
     try {
       const updated = await cancelBooking(bookingId);
       setBookings((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
+      toast.info(`Booking #ST-${updated.id} cancelled.`);
     } catch (err) {
-      setError(getUserFacingErrorMessage(err));
+      const msg = getUserFacingErrorMessage(err);
+      setError(msg);
+      toast.error(msg);
     } finally {
       setCancellingId(null);
     }
