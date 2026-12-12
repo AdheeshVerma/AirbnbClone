@@ -10,10 +10,12 @@ from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.listing_repository import ListingRepository
 from app.repositories.user_repository import UserRepository
+from app.repositories.wishlist_repository import WishlistRepository
 from app.services.auth_service import AuthService
 from app.services.booking_service import BookingService
 from app.services.listing_service import ListingService
 from app.services.user_service import UserService
+from app.services.wishlist_service import WishlistService
 
 DbSession = Annotated[Session, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
@@ -60,6 +62,17 @@ def get_booking_service(
         timezone=settings.timezone,
         service_fee_rate_bps=settings.service_fee_rate_bps,
     )
+
+
+def get_wishlist_repository(db: DbSession) -> WishlistRepository:
+    return WishlistRepository(db)
+
+
+def get_wishlist_service(
+    wishlist_repo: Annotated[WishlistRepository, Depends(get_wishlist_repository)],
+    listing_repo: Annotated[ListingRepository, Depends(get_listing_repository)],
+) -> WishlistService:
+    return WishlistService(wishlist_repo, listing_repo)
 
 
 def get_current_user(

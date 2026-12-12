@@ -1,18 +1,20 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { Heart, Star } from "lucide-react";
 
 import type { ListingSummary } from "@/features/listings/schemas";
 import { formatCurrencyCents } from "@/lib/format";
+import { useWishlist } from "@/lib/wishlist-context";
 
 interface ListingCardProps {
   listing: ListingSummary;
+  onWishlistChange?: () => void;
 }
 
-export function ListingCard({ listing }: ListingCardProps) {
-  const [liked, setLiked] = useState(false);
+export function ListingCard({ listing, onWishlistChange }: ListingCardProps) {
+  const { isSaved, toggleWishlist } = useWishlist();
+  const liked = isSaved(listing.id);
   const isGuestFavourite = listing.rating >= 4.9;
   const twoNightTotalCents = listing.price_per_night_cents * 2;
 
@@ -22,7 +24,9 @@ export function ListingCard({ listing }: ListingCardProps) {
         type="button"
         onClick={(e) => {
           e.preventDefault();
-          setLiked((prev) => !prev);
+          void toggleWishlist(listing.id).then(() => {
+            onWishlistChange?.();
+          });
         }}
         aria-label={
           liked ? `Remove ${listing.title} from wishlist` : `Save ${listing.title} to wishlist`

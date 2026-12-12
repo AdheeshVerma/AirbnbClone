@@ -395,6 +395,19 @@ This allows one booking to end on the same date another booking begins.
 
 ---
 
+## Feature 9 — Wishlists (Saved Stays)
+
+**Branch:** `feature/wishlists`
+
+> **CHECKPOINT 9 — COMPLETED (`feature/wishlists`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/wishlists`
+> - **Checks passed:** `pytest` (32 passed), `ruff check`, `ruff format --check`, `mypy` (0 issues in 51 files), `tsc --noEmit`, `eslint` (0 errors, 11 warnings), zero direct `fetch()` calls outside `api-client.ts`
+> - **Key artifacts:** `WishlistItem` model with unique `(user_id, listing_id)` constraint, `WishlistRepository`, `WishlistService`, `GET /api/wishlists`, `GET /api/wishlists/ids`, `POST/DELETE /api/wishlists/{listing_id}`, `WishlistProvider`, persisted heart toggles on `ListingCard`, `/wishlists` page, and `Wishlists` link in the profile menu and footer.
+> - **Resume command:** `git checkout feature/wishlists`
+
+---
+
 ## Time Budget
 
 | Feature | Estimate |
