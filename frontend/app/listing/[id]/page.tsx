@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import { BookingSummaryPanel } from "@/components/booking-summary-panel";
+import { ListingGallery } from "@/components/listing-gallery";
 import { ReviewsSection } from "@/components/reviews-section";
 import { fetchListingById } from "@/features/listings/api";
 import type { ListingDetail } from "@/features/listings/schemas";
@@ -138,9 +139,6 @@ export default function ListingDetailsPage() {
     );
   }
 
-  const galleryImages = listing.image_urls.length > 0 ? listing.image_urls : [listing.image_url];
-  const primaryImage = galleryImages[0];
-  const secondaryImages = galleryImages.slice(1, 3);
   const topHighlightAmenity = listing.amenities[0] ?? "Great location";
 
   return (
@@ -150,35 +148,12 @@ export default function ListingDetailsPage() {
         <h1 className="text-[26px] font-semibold tracking-tight text-ink">{listing.title}</h1>
       </div>
 
-      {/* Image gallery */}
-      <div
-        id="photos"
-        className="grid grid-cols-1 gap-2 overflow-hidden rounded-xl md:h-[400px] md:grid-cols-4"
-      >
-        <div
-          className={
-            secondaryImages.length > 0 ? "h-72 md:col-span-2 md:h-full" : "h-72 md:col-span-4 md:h-full"
-          }
-        >
-          <img src={primaryImage} alt={listing.title} className="h-full w-full object-cover" />
-        </div>
-        {secondaryImages.map((imgUrl, idx) => (
-          <div
-            key={`${imgUrl}-${idx}`}
-            className={
-              secondaryImages.length === 1
-                ? "hidden h-full md:col-span-2 md:block"
-                : "hidden h-full md:block"
-            }
-          >
-            <img
-              src={imgUrl}
-              alt={`${listing.title} photo ${idx + 2}`}
-              className="h-full w-full object-cover"
-            />
-          </div>
-        ))}
-      </div>
+      {/* 5-photo Airbnb mosaic grid + Show all photos modal */}
+      <ListingGallery
+        title={listing.title}
+        coverUrl={listing.image_url}
+        imageUrls={listing.image_urls}
+      />
 
       {/* Sub-navigation bar matching airbnb.co.in */}
       <nav

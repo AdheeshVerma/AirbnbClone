@@ -84,6 +84,19 @@ npm run dev
 | `CORS_ORIGINS` | `["http://localhost:3000","http://127.0.0.1:3000"]` | Allowed frontend origins |
 | `DEFAULT_USER_EMAIL` | `guest@example.com` | Default demo user when `X-User-Id` is omitted |
 | `DEFAULT_TIMEZONE` | `UTC` | Timezone used for past check-in validation |
+| `AWS_ACCESS_KEY_ID` | `""` | IAM access key required for S3 gallery uploads & presigned URLs |
+| `AWS_SECRET_ACCESS_KEY` | `""` | IAM secret key paired with `AWS_ACCESS_KEY_ID` |
+| `AWS_REGION` | `ap-south-1` | AWS region where your private S3 bucket lives |
+| `S3_BUCKET_NAME` | `""` | Private S3 bucket name (keep "Block all public access" ON) |
+| `S3_PRESIGNED_URL_EXPIRY_SECONDS` | `300` | TTL (60–3600s) for short-lived SigV4 presigned GET/PUT URLs |
+| `S3_KEY_PREFIX` | `listings` | Safe key prefix used for listing gallery objects |
+
+#### S3 Gallery Security Endpoints
+
+- `POST /api/media/upload` — uploads a validated image (JPEG/PNG/WebP/GIF, ≤ 5 MB) privately with `AES256` encryption and returns `{ object_key, storage_ref, url, expires_in }`.
+- `POST /api/media/presign-upload` — generates a short-lived SigV4 presigned PUT URL for direct uploads.
+- `GET /api/media/presign-get?key=...` — issues a fresh short-lived presigned GET URL (validates `S3_KEY_PREFIX` and rejects path traversal).
+- Listings store `s3://listings/{owner_id}/{uuid}.{ext}` in SQLite and automatically return freshly signed short-lived URLs on read. Never commit real AWS keys — keep them only in `backend/.env`.
 
 ### Frontend (`frontend/.env.local`)
 

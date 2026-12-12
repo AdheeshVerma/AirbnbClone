@@ -15,6 +15,14 @@ class Settings(BaseSettings):
     default_timezone: str = "UTC"
     service_fee_rate_bps: int = 1200  # 12% service fee in basis points
 
+    # AWS S3 settings (required for private gallery uploads and short-lived presigned URLs)
+    aws_access_key_id: str = ""
+    aws_secret_access_key: str = ""
+    aws_region: str = "ap-south-1"
+    s3_bucket_name: str = ""
+    s3_presigned_url_expiry_seconds: int = 300
+    s3_key_prefix: str = "listings"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

@@ -460,6 +460,18 @@ This allows one booking to end on the same date another booking begins.
 
 ---
 
+## Feature 14 — Private AWS S3 Gallery Images & Short-Lived Presigned URLs
+
+**Branch:** `feature/s3-presigned-images`
+
+> **CHECKPOINT 14 — COMPLETED (uncommitted — `.git` read-only in sandbox after restart)**
+> - **Status:** Completed & verified
+> - **Checks passed:** `pytest` (41 passed), `ruff check`, `ruff format --check` (69 files), `mypy` (0 issues), `tsc --noEmit`, `eslint` (0 errors, 13 warnings)
+> - **Key artifacts:** `S3StorageAdapter` (`boto3`, SigV4, explicit `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, `AES256` encryption), `MediaService` (MIME/size validation, path-traversal guard, `s3://` hydration), `POST /api/media/upload`, `POST /api/media/presign-upload`, `GET /api/media/presign-get`, automatic presigned URL signing on listing/host/wishlist responses, frontend `uploadListingImage` API layer, gallery uploader in `ListingForm`, and `.env.example` + `README.md` setup docs.
+> - **Resume command:** `git checkout -b feature/s3-presigned-images`
+
+---
+
 ## Time Budget
 
 | Feature | Estimate |

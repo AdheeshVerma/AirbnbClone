@@ -13,6 +13,7 @@ from app.routers import (
     health,
     host,
     listings,
+    media,
     notifications,
     reviews,
     users,
@@ -53,6 +54,7 @@ def create_app() -> FastAPI:
     app.include_router(wishlists.router)
     app.include_router(reviews.router)
     app.include_router(notifications.router)
+    app.include_router(media.router)
     return app
 
 
