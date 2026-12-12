@@ -1,0 +1,362 @@
+# Airbnb Clone — Implementation Plan
+
+## Project Goal
+
+Build a functional Airbnb-style application using:
+
+- **Frontend:** Next.js, TypeScript, Tailwind CSS
+- **Backend:** FastAPI
+- **Database:** SQLite with SQLAlchemy
+- **Validation:** Pydantic on the backend and Zod on the frontend
+
+The target implementation window is approximately **12 hours**. Prioritize the core user journeys: browse listings, search, view listing details, create bookings, view trips, and manage hosted listings.
+
+Authentication, payments, maps, and other external integrations may be mocked or simplified if time is limited. Use seeded data so the application is demonstrable immediately.
+
+---
+
+## Architecture Rules
+
+### Backend: three layers for every API feature
+
+Every backend API must follow this flow:
+
+1. **Validation layer** — Pydantic request and response schemas validate incoming and outgoing data.
+2. **Service layer** — business rules, calculations, and orchestration.
+3. **Repository layer** — SQLAlchemy database reads and writes.
+
+Rules:
+
+- Routers handle HTTP concerns and delegate to services.
+- Routers must not contain business logic or direct database queries.
+- Services must not contain HTTP request/response handling.
+- Repositories must not contain business rules.
+- Use dependency injection for database sessions and service dependencies.
+- Keep database sessions request-scoped; avoid custom global singletons for repositories, services, or sessions.
+
+### Frontend: three layers for every API call
+
+Every frontend API interaction must follow this flow:
+
+1. **Input validation** — validate request parameters and payloads with Zod.
+2. **API call** — use a centralized API client; components and hooks must not call `fetch` directly.
+3. **Output validation and error normalization** — validate successful responses with Zod and convert failures into consistent application errors.
+
+Rules:
+
+- Keep API contracts and schemas reusable.
+- Keep UI components focused on presentation and user interaction.
+- Put data fetching and mutation orchestration in reusable hooks or service functions.
+- Handle loading, empty, success, and error states.
+
+### General engineering rules
+
+- Prefer small, cohesive modules and reusable patterns.
+- Use design patterns only when they solve a real problem. Do not add abstractions just to demonstrate a pattern.
+- Use clear names, type hints, and consistent formatting.
+- Keep comments concise and explain intent rather than restating code.
+- Add tests for business rules and important user journeys.
+- Do not commit secrets, local databases, generated files, or environment-specific configuration.
+- Preserve existing user changes; inspect `git status` before modifying or cleaning files.
+
+---
+
+## Git Workflow
+
+Work on one standalone feature branch at a time. Each feature branch must be created from the latest `main`, completed, reviewed, and merged before starting the next feature.
+
+### Branch naming
+
+Use these prefixes:
+
+- `feature/` — new functionality
+- `fix/` — bug fixes
+- `refactor/` — structural improvements without intended behavior changes
+- `docs/` — documentation
+- `test/` — tests
+- `chore/` — tooling and maintenance
+
+### Required lifecycle for each feature
+
+1. Switch to `main` and update it from the remote.
+2. Confirm the working tree is clean; do not discard uncommitted work.
+3. Create the feature branch from the updated `main`.
+4. Implement only the scope of that feature.
+5. Group related implementation pointers into meaningful commits (usually 2–3 commits per branch).
+6. Run relevant tests, linting, formatting, and type checks.
+7. Review the diff and confirm no unrelated changes are included.
+8. Push the branch and open a pull request.
+9. Review the pull request and resolve issues.
+10. Merge only after checks pass and the user has authorized the merge.
+11. Switch back to `main`, pull the merged changes, and only then create the next feature branch.
+
+Do not start a new feature branch from an unmerged feature branch. Do not work directly on `main`. Do not force-push, rewrite shared history, or perform destructive Git operations without explicit authorization.
+
+### Commit messages
+
+Use Conventional Commits-style messages, for example:
+
+- `chore: initialize frontend and backend projects`
+- `feat: implement listing retrieval and search APIs`
+- `fix: prevent overlapping bookings`
+- `test: add booking service tests`
+- `docs: document project setup`
+
+Keep each commit focused and make its message describe the resulting change.
+
+---
+
+## Feature 1 — Backend and Frontend Foundation
+
+**Branch:** `feature/backend-foundation`  
+**Estimated time:** 1.5 hours
+
+### Implementation pointers
+
+- **B1 — Project setup:** Create the Next.js frontend and FastAPI backend, install dependencies, configure Tailwind CSS, and set up CORS.
+- **B2 — Database setup:** Configure SQLite, SQLAlchemy engine/session management, declarative base, and database initialization.
+- **B3 — Shared architecture:** Establish backend validation/service/repository conventions and frontend Zod/API-client conventions.
+- **B4 — Core entities:** Define User, Listing, and Booking models plus their Pydantic schemas.
+- **B5 — Environment and seed setup:** Add environment configuration and a repeatable seed process for demo users and initial data.
+
+### Suggested commits
+
+1. `chore: initialize frontend and backend projects` — B1 and environment setup.
+2. `feat: establish database and core domain models` — B2 and B4.
+3. `feat: add reusable application architecture` — B3 and seed setup.
+
+### Acceptance criteria
+
+- Frontend and backend both start successfully.
+- Backend can connect to and initialize the SQLite database.
+- Core models and schemas exist.
+- Seed data can be created repeatably.
+- Frontend can communicate with the backend through the centralized API client.
+- Both three-layer API structures are established.
+
+---
+
+## Feature 2 — Listing Browse and Search
+
+**Branch:** `feature/listing-browse`  
+**Estimated time:** 2 hours
+
+### Implementation pointers
+
+- **L1 — Listing repository:** Implement database queries for listing retrieval and filtering.
+- **L2 — Listing service and API:** Add listing retrieval, search, and pagination through the required backend layers.
+- **L3 — Demo data:** Seed approximately 10–15 realistic listings with images and useful attributes.
+- **L4 — Explore homepage:** Build the main listing discovery page.
+- **L5 — Listing cards:** Create reusable cards showing image, title, location, price, and key details.
+- **L6 — Search filters:** Support location, price range, and guest count; keep filter state in URL query parameters where practical.
+
+### Suggested commits
+
+1. `feat: implement listing retrieval and search APIs` — L1, L2, and L3.
+2. `feat: build Airbnb explore homepage` — L4 and L5.
+3. `feat: implement listing search and filters` — L6 and URL query state.
+
+### Acceptance criteria
+
+- Listings come from the database, not hardcoded UI arrays.
+- Search filters produce correct results.
+- Pagination or a sensible result limit is supported.
+- Loading, error, and empty states are handled.
+- Frontend request and response validation use the shared API layers.
+
+---
+
+## Feature 3 — Listing Details
+
+**Branch:** `feature/listing-details`  
+**Estimated time:** 1 hour
+
+### Implementation pointers
+
+- **D1 — Detail endpoint:** Add a listing-by-ID repository query, service, and API route.
+- **D2 — Response contract:** Return the details needed by the page, including image data and property attributes.
+- **D3 — Dynamic route:** Create `/listing/[id]` in Next.js.
+- **D4 — Image gallery:** Display listing images in a clear gallery layout.
+- **D5 — Property information:** Show title, location, description, amenities, capacity, and host information where available.
+- **D6 — Booking summary:** Add a booking panel with nightly price and a path into checkout.
+
+### Suggested commits
+
+1. `feat: add listing detail retrieval API` — D1 and D2.
+2. `feat: build dynamic listing details page` — D3, D4, and D5.
+3. `feat: add listing booking summary panel` — D6.
+
+### Acceptance criteria
+
+- A valid listing ID displays the correct listing.
+- Unknown IDs return a proper not-found response and UI.
+- Images and property attributes render correctly.
+- The page works on refresh and direct navigation.
+
+---
+
+## Feature 4 — Booking Flow
+
+**Branch:** `feature/booking-flow`  
+**Estimated time:** 2 hours
+
+### Implementation pointers
+
+- **BK1 — Booking repository:** Add persistence and retrieval methods for bookings.
+- **BK2 — Booking validation:** Validate dates, guest count, listing ID, and required fields.
+- **BK3 — Availability rules:** Prevent overlapping bookings for the same listing.
+- **BK4 — Pricing:** Calculate nights, subtotal, fees if used, and total on the backend.
+- **BK5 — Booking API:** Add the booking creation endpoint through validation, service, and repository layers.
+- **BK6 — Date selection:** Build a date picker and guest selector in the frontend.
+- **BK7 — Checkout:** Show selected dates, guest count, price breakdown, and confirmation action.
+- **BK8 — Persistence and confirmation:** Persist the booking and show a confirmation state.
+
+### Suggested commits
+
+1. `feat: implement booking validation and availability` — BK1, BK2, and BK3.
+2. `feat: implement booking creation and pricing` — BK4, BK5, and transaction handling.
+3. `feat: build booking checkout experience` — BK6, BK7, and BK8.
+
+### Important availability rule
+
+Two bookings overlap when:
+
+`existing.check_in < requested.check_out AND existing.check_out > requested.check_in`
+
+This allows one booking to end on the same date another booking begins.
+
+### Acceptance criteria
+
+- Invalid date ranges and guest counts are rejected.
+- Overlapping bookings are prevented by backend logic.
+- Adjacent bookings are allowed.
+- Price totals are calculated by the backend.
+- Successful bookings are persisted and confirmed in the UI.
+- The UI handles API validation and availability errors.
+
+---
+
+## Feature 5 — Trips Management
+
+**Branch:** `feature/trips-management`  
+**Estimated time:** 1 hour
+
+### Implementation pointers
+
+- **T1 — Booking repository query:** Retrieve bookings for a user, including the associated listing details.
+- **T2 — Retrieval API:** Add the user trips endpoint through the standard backend layers.
+- **T3 — Trips page:** Build a page that displays the user's bookings.
+- **T4 — Booking cards:** Show listing, dates, guests, price, and booking status.
+- **T5 — Cancellation:** Add cancellation behavior with appropriate status and business rules.
+
+### Suggested commits
+
+1. `feat: implement user booking retrieval` — T1 and T2.
+2. `feat: build trips management page` — T3 and T4.
+3. `feat: add booking cancellation` — T5.
+
+### Acceptance criteria
+
+- A user can view their bookings.
+- Booking cards show accurate persisted data.
+- Cancellation updates the booking state and is reflected in the UI.
+- Users cannot cancel bookings belonging to someone else.
+
+---
+
+## Feature 6 — Host Dashboard and Listing Management
+
+**Branch:** `feature/host-dashboard`  
+**Estimated time:** 1.5 hours
+
+### Implementation pointers
+
+- **H1 — Create listing:** Add the create-listing endpoint.
+- **H2 — Update listing:** Add the update-listing endpoint.
+- **H3 — Delete listing:** Add the delete-listing endpoint or a safe inactive status.
+- **H4 — Ownership checks:** Ensure hosts can manage only their own listings.
+- **H5 — Dashboard:** Build a host dashboard showing the host's listings.
+- **H6 — Listing forms:** Add reusable create/edit forms with client and server validation.
+- **H7 — Host bookings:** Show bookings associated with a host's listings if time permits.
+
+### Suggested commits
+
+1. `feat: implement host listing management APIs` — H1 through H4.
+2. `feat: build host dashboard and listing forms` — H5 and H6.
+3. `feat: add host booking management` — H7.
+
+### Acceptance criteria
+
+- Hosts can create, edit, and remove or deactivate their listings.
+- Ownership is enforced by backend service logic.
+- Forms validate input and display normalized API errors.
+- Dashboard data is loaded through the shared API client.
+
+---
+
+## Feature 7 — Documentation, Tests, and Submission Readiness
+
+**Branch:** `docs/readme-and-setup`  
+**Estimated time:** 1 hour
+
+### Implementation pointers
+
+- **R1 — README:** Document project purpose, stack, prerequisites, setup, environment variables, and run commands.
+- **R2 — API documentation:** Ensure endpoints and example payloads are understandable.
+- **R3 — Tests:** Add or complete tests for important service rules and API flows.
+- **R4 — Quality checks:** Run formatting, linting, type checks, and tests; fix meaningful issues.
+- **R5 — Cleanup:** Remove dead code, debug statements, unused imports, and accidental files.
+- **R6 — CI:** Add a basic automated check workflow if time permits.
+- **R7 — Deployment:** Add deployment notes or a simple deployment configuration only if the core application is stable.
+
+### Suggested commits
+
+1. `docs: document project architecture and setup` — R1 and R2.
+2. `test: add integration tests and quality checks` — R3 and R4.
+3. `chore: prepare repository for submission` — R5, R6, and optional R7.
+
+### Acceptance criteria
+
+- A new developer can follow the README to run the project.
+- Important booking and ownership rules have tests.
+- Formatting, linting, type checks, and tests pass.
+- No secrets or unrelated files are committed.
+- The repository is ready for review or submission.
+
+---
+
+## Time Budget
+
+| Feature | Estimate |
+|---|---:|
+| Backend and frontend foundation | 1.5 hours |
+| Listing browse and search | 2 hours |
+| Listing details | 1 hour |
+| Booking flow | 2 hours |
+| Trips management | 1 hour |
+| Host dashboard | 1.5 hours |
+| Documentation and submission readiness | 1 hour |
+| Integration and regression testing | 1 hour |
+| Contingency buffer | 1 hour |
+| **Total** | **12 hours** |
+
+If time becomes tight, prioritize the core guest journey (browse → details → book → trips). Treat host booking management, CI, deployment, and advanced polish as lower priority.
+
+---
+
+## Final Merge Gate Checklist
+
+Before merging each feature branch into `main`, confirm:
+
+- [ ] All implementation pointers in the branch scope are complete.
+- [ ] Backend APIs follow validation → service → repository.
+- [ ] Frontend API calls follow input validation → API call → output validation/error normalization.
+- [ ] No component or hook calls `fetch` directly.
+- [ ] No router contains business logic or direct database queries.
+- [ ] Relevant tests pass.
+- [ ] Linting, formatting, and type checks pass where configured.
+- [ ] The diff contains no unrelated changes, secrets, or generated artifacts.
+- [ ] Commits are focused and have meaningful messages.
+- [ ] The pull request has been reviewed and checks have passed.
+- [ ] The merge has been explicitly authorized.
+- [ ] Local `main` has been updated before starting the next feature branch.
