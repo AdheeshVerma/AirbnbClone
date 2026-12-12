@@ -7,7 +7,9 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ValidationError
 from app.db.session import get_db
 from app.models.user import User
+from app.repositories.listing_repository import ListingRepository
 from app.repositories.user_repository import UserRepository
+from app.services.listing_service import ListingService
 from app.services.user_service import UserService
 
 DbSession = Annotated[Session, Depends(get_db)]
@@ -22,6 +24,16 @@ def get_user_service(
     user_repo: Annotated[UserRepository, Depends(get_user_repository)],
 ) -> UserService:
     return UserService(user_repo)
+
+
+def get_listing_repository(db: DbSession) -> ListingRepository:
+    return ListingRepository(db)
+
+
+def get_listing_service(
+    listing_repo: Annotated[ListingRepository, Depends(get_listing_repository)],
+) -> ListingService:
+    return ListingService(listing_repo)
 
 
 def get_current_user(

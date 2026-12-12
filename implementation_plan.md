@@ -172,6 +172,14 @@ Keep each commit focused and make its message describe the resulting change.
 - Loading, error, and empty states are handled.
 - Frontend request and response validation use the shared API layers.
 
+> **CHECKPOINT 2 — COMPLETED (`feature/listing-browse`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/listing-browse`
+> - **Commits:** `f1b9375` (`feat: implement listing retrieval and search APIs`), `5fb8fee` (`feat: build Airbnb explore homepage cards and API layer`), `f26c4f5` (`feat: implement listing search and filters`)
+> - **Checks passed:** `pytest` (12 passed), `ruff check`, `ruff format --check`, `mypy` (0 issues), `tsc --noEmit`, `eslint` (0 errors, 1 img warning), `next build`
+> - **Key artifacts:** `ListingRepository` & `ListingService` with pagination/location/price/guest/type filters, 12 seeded listings in `seed.py`, Explore homepage with URL-synced `SearchFilters`, `ListingCard`, loading skeletons, empty & error states.
+> - **Resume command:** `git checkout feature/listing-browse` (or `git checkout f26c4f5`)
+
 ---
 
 ## Feature 3 — Listing Details

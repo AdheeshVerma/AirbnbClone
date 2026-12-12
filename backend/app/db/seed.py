@@ -1,14 +1,16 @@
 import logging
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.session import SessionLocal, init_db
+from app.models.listing import Listing
 from app.models.user import User, UserRole
 
 logger = logging.getLogger(__name__)
 
-DEMO_USERS: list[dict[str, object]] = [
+DEMO_USERS: list[dict[str, Any]] = [
     {
         "name": "Maya Patel",
         "email": "guest@example.com",
@@ -35,6 +37,292 @@ DEMO_USERS: list[dict[str, object]] = [
     },
 ]
 
+DEMO_LISTINGS: list[dict[str, Any]] = [
+    {
+        "host_email": "clara.host@example.com",
+        "title": "Cliffside Glass Villa",
+        "description": (
+            "Floor-to-ceiling ocean views, heated infinity pool, and serene coastal breezes."
+        ),
+        "location": "Big Sur, California",
+        "city": "Big Sur",
+        "country": "United States",
+        "property_type": "Villa",
+        "price_per_night_cents": 48000,
+        "cleaning_fee_cents": 9500,
+        "max_guests": 6,
+        "bedrooms": 3,
+        "beds": 3,
+        "bathrooms": 2.5,
+        "image_url": "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1000&q=80",
+            "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=80",
+        ],
+        "amenities": ["Ocean view", "Pool", "Wifi", "Kitchen", "Free parking", "Workspace"],
+        "rating": 4.96,
+        "review_count": 124,
+    },
+    {
+        "host_email": "daniel.host@example.com",
+        "title": "A-Frame Pine Cabin",
+        "description": (
+            "Tucked among towering evergreens with a cedar hot tub and crackling wood stove."
+        ),
+        "location": "Lake Tahoe, California",
+        "city": "Lake Tahoe",
+        "country": "United States",
+        "property_type": "Cabin",
+        "price_per_night_cents": 24500,
+        "cleaning_fee_cents": 6500,
+        "max_guests": 4,
+        "bedrooms": 2,
+        "beds": 2,
+        "bathrooms": 1.5,
+        "image_url": "https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=1000&q=80",
+        ],
+        "amenities": ["Hot tub", "Fireplace", "Wifi", "Kitchen", "Free parking"],
+        "rating": 4.91,
+        "review_count": 89,
+    },
+    {
+        "host_email": "clara.host@example.com",
+        "title": "Sunlit SoHo Loft",
+        "description": (
+            "Expansive cast-iron loft featuring exposed brick, 14-foot ceilings, and curated art."
+        ),
+        "location": "New York, New York",
+        "city": "New York",
+        "country": "United States",
+        "property_type": "Loft",
+        "price_per_night_cents": 32000,
+        "cleaning_fee_cents": 7500,
+        "max_guests": 4,
+        "bedrooms": 1,
+        "beds": 2,
+        "bathrooms": 1.0,
+        "image_url": "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1000&q=80",
+        ],
+        "amenities": ["Wifi", "Workspace", "Air conditioning", "Kitchen", "Elevator"],
+        "rating": 4.88,
+        "review_count": 152,
+    },
+    {
+        "host_email": "daniel.host@example.com",
+        "title": "Joshua Tree Adobe Retreat",
+        "description": (
+            "Minimalist desert sanctuary with stargazing deck, cowboy tub, and fire pit."
+        ),
+        "location": "Joshua Tree, California",
+        "city": "Joshua Tree",
+        "country": "United States",
+        "property_type": "House",
+        "price_per_night_cents": 27500,
+        "cleaning_fee_cents": 7000,
+        "max_guests": 4,
+        "bedrooms": 2,
+        "beds": 2,
+        "bathrooms": 2.0,
+        "image_url": "https://images.unsplash.com/photo-1582268611958-ebfd161ef9cf?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1582268611958-ebfd161ef9cf?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1000&q=80",
+        ],
+        "amenities": ["Fire pit", "Air conditioning", "Wifi", "Kitchen", "Free parking"],
+        "rating": 4.94,
+        "review_count": 73,
+    },
+    {
+        "host_email": "clara.host@example.com",
+        "title": "Kyoto Courtyard Machiya",
+        "description": "Restored traditional wooden townhouse opening onto a mossy stone garden.",
+        "location": "Kyoto, Japan",
+        "city": "Kyoto",
+        "country": "Japan",
+        "property_type": "House",
+        "price_per_night_cents": 21000,
+        "cleaning_fee_cents": 4500,
+        "max_guests": 3,
+        "bedrooms": 2,
+        "beds": 2,
+        "bathrooms": 1.0,
+        "image_url": "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80",
+        ],
+        "amenities": ["Garden", "Wifi", "Kitchen", "Washer", "Air conditioning"],
+        "rating": 4.97,
+        "review_count": 210,
+    },
+    {
+        "host_email": "daniel.host@example.com",
+        "title": "Nordic Fjord Glass House",
+        "description": "Panoramic alpine retreat designed for quiet mornings and northern lights.",
+        "location": "Tromsø, Norway",
+        "city": "Tromsø",
+        "country": "Norway",
+        "property_type": "Cabin",
+        "price_per_night_cents": 35000,
+        "cleaning_fee_cents": 8000,
+        "max_guests": 2,
+        "bedrooms": 1,
+        "beds": 1,
+        "bathrooms": 1.0,
+        "image_url": "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=1200&q=80",
+        ],
+        "amenities": ["Fireplace", "Sauna", "Wifi", "Kitchen", "Free parking"],
+        "rating": 4.95,
+        "review_count": 64,
+    },
+    {
+        "host_email": "clara.host@example.com",
+        "title": "Amalfi Terrace Apartment",
+        "description": "Bright Mediterranean flat with a lemon-tree balcony overlooking the sea.",
+        "location": "Positano, Italy",
+        "city": "Positano",
+        "country": "Italy",
+        "property_type": "Apartment",
+        "price_per_night_cents": 29500,
+        "cleaning_fee_cents": 6000,
+        "max_guests": 4,
+        "bedrooms": 2,
+        "beds": 2,
+        "bathrooms": 2.0,
+        "image_url": "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80",
+        ],
+        "amenities": ["Ocean view", "Air conditioning", "Wifi", "Kitchen", "Balcony"],
+        "rating": 4.89,
+        "review_count": 112,
+    },
+    {
+        "host_email": "daniel.host@example.com",
+        "title": "Aspen Timber Lodge",
+        "description": (
+            "Ski-in family lodge with vaulted cedar ceilings, game room, and mountain deck."
+        ),
+        "location": "Aspen, Colorado",
+        "city": "Aspen",
+        "country": "United States",
+        "property_type": "Cabin",
+        "price_per_night_cents": 56000,
+        "cleaning_fee_cents": 12000,
+        "max_guests": 8,
+        "bedrooms": 4,
+        "beds": 5,
+        "bathrooms": 3.5,
+        "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80",
+        ],
+        "amenities": ["Hot tub", "Fireplace", "Wifi", "Kitchen", "Free parking", "Washer"],
+        "rating": 4.93,
+        "review_count": 48,
+    },
+    {
+        "host_email": "clara.host@example.com",
+        "title": "Lisbon Rooftop Studio",
+        "description": (
+            "Charming sunlit studio in Alfama with terracotta views and morning espresso bar."
+        ),
+        "location": "Lisbon, Portugal",
+        "city": "Lisbon",
+        "country": "Portugal",
+        "property_type": "Apartment",
+        "price_per_night_cents": 13500,
+        "cleaning_fee_cents": 3500,
+        "max_guests": 2,
+        "bedrooms": 1,
+        "beds": 1,
+        "bathrooms": 1.0,
+        "image_url": "https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=1200&q=80",
+        ],
+        "amenities": ["Wifi", "Workspace", "Air conditioning", "Balcony"],
+        "rating": 4.86,
+        "review_count": 178,
+    },
+    {
+        "host_email": "daniel.host@example.com",
+        "title": "Bali Bamboo Jungle Villa",
+        "description": (
+            "Open-air architectural bamboo villa surrounded by rice terraces and river sounds."
+        ),
+        "location": "Ubud, Indonesia",
+        "city": "Ubud",
+        "country": "Indonesia",
+        "property_type": "Villa",
+        "price_per_night_cents": 18500,
+        "cleaning_fee_cents": 4000,
+        "max_guests": 4,
+        "bedrooms": 2,
+        "beds": 2,
+        "bathrooms": 2.0,
+        "image_url": "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80",
+        ],
+        "amenities": ["Pool", "Wifi", "Kitchen", "Air conditioning", "Garden"],
+        "rating": 4.92,
+        "review_count": 141,
+    },
+    {
+        "host_email": "clara.host@example.com",
+        "title": "Savannah Historic Carriage House",
+        "description": "Quiet brick courtyard stay steps from Spanish-moss squares and cafés.",
+        "location": "Savannah, Georgia",
+        "city": "Savannah",
+        "country": "United States",
+        "property_type": "House",
+        "price_per_night_cents": 16500,
+        "cleaning_fee_cents": 5000,
+        "max_guests": 3,
+        "bedrooms": 1,
+        "beds": 2,
+        "bathrooms": 1.0,
+        "image_url": "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=80",
+        ],
+        "amenities": ["Wifi", "Kitchen", "Air conditioning", "Free parking", "Garden"],
+        "rating": 4.87,
+        "review_count": 96,
+    },
+    {
+        "host_email": "daniel.host@example.com",
+        "title": "Austin Modern Courtyard Home",
+        "description": "Warm mid-century home with plunge pool, shaded patio, and record player.",
+        "location": "Austin, Texas",
+        "city": "Austin",
+        "country": "United States",
+        "property_type": "House",
+        "price_per_night_cents": 23000,
+        "cleaning_fee_cents": 6500,
+        "max_guests": 6,
+        "bedrooms": 3,
+        "beds": 3,
+        "bathrooms": 2.0,
+        "image_url": "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=80",
+        "image_urls": [
+            "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80",
+        ],
+        "amenities": ["Pool", "Wifi", "Kitchen", "Free parking", "Workspace", "Washer"],
+        "rating": 4.90,
+        "review_count": 67,
+    },
+]
+
 
 def seed_users(db: Session) -> dict[str, User]:
     """Idempotently create demo users and return them keyed by email."""
@@ -58,6 +346,44 @@ def seed_users(db: Session) -> dict[str, User]:
     return users_by_email
 
 
+def seed_listings(db: Session, users_by_email: dict[str, User]) -> list[Listing]:
+    """Idempotently create demo listings keyed by title and host."""
+    listings: list[Listing] = []
+    for data in DEMO_LISTINGS:
+        host = users_by_email[str(data["host_email"])]
+        title = str(data["title"])
+        existing = db.scalar(
+            select(Listing).where(Listing.title == title, Listing.host_id == host.id)
+        )
+        if existing is None:
+            existing = Listing(
+                host_id=host.id,
+                title=title,
+                description=str(data["description"]),
+                location=str(data["location"]),
+                city=str(data["city"]),
+                country=str(data["country"]),
+                property_type=str(data["property_type"]),
+                price_per_night_cents=int(data["price_per_night_cents"]),
+                cleaning_fee_cents=int(data["cleaning_fee_cents"]),
+                max_guests=int(data["max_guests"]),
+                bedrooms=int(data["bedrooms"]),
+                beds=int(data["beds"]),
+                bathrooms=float(data["bathrooms"]),
+                image_url=str(data["image_url"]),
+                image_urls=list(data["image_urls"]),
+                amenities=list(data["amenities"]),
+                rating=float(data["rating"]),
+                review_count=int(data["review_count"]),
+                is_active=True,
+            )
+            db.add(existing)
+            db.flush()
+        listings.append(existing)
+    db.commit()
+    return listings
+
+
 def run_seed(db: Session | None = None) -> None:
     """Initialize schema and seed deterministic demo data."""
     init_db()
@@ -65,7 +391,8 @@ def run_seed(db: Session | None = None) -> None:
     session = db or SessionLocal()
     try:
         users = seed_users(session)
-        logger.info("Seeded %d demo users.", len(users))
+        listings = seed_listings(session, users)
+        logger.info("Seeded %d demo users and %d demo listings.", len(users), len(listings))
     finally:
         if owns_session:
             session.close()
