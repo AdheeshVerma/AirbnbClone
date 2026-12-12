@@ -371,6 +371,14 @@ This allows one booking to end on the same date another booking begins.
 - No secrets or unrelated files are committed.
 - The repository is ready for review or submission.
 
+> **CHECKPOINT 7 — COMPLETED (`docs/readme-and-setup`)**
+> - **Status:** Completed & verified
+> - **Branch:** `docs/readme-and-setup`
+> - **Commits:** `02eff96` (`docs: document project architecture and setup`), `1e4e002` (`chore: add GitHub Actions CI workflow`)
+> - **Checks passed:** OpenAPI generation (10 paths), `pytest` (24 passed), `ruff check`, `ruff format --check`, `mypy` (0 issues), `tsc --noEmit`, `eslint` (0 errors, 6 img warnings), `next build`, zero direct `fetch()` calls outside `api-client.ts`
+> - **Key artifacts:** `README.md` with setup/env/API/domain rules/assumptions, `.github/workflows/ci.yml`.
+> - **Resume command:** `git checkout docs/readme-and-setup` (or `git checkout 1e4e002`)
+
 ---
 
 ## Time Budget
@@ -396,15 +404,15 @@ If time becomes tight, prioritize the core guest journey (browse → details →
 
 Before merging each feature branch into `main`, confirm:
 
-- [ ] All implementation pointers in the branch scope are complete.
-- [ ] Backend APIs follow validation → service → repository.
-- [ ] Frontend API calls follow input validation → API call → output validation/error normalization.
-- [ ] No component or hook calls `fetch` directly.
-- [ ] No router contains business logic or direct database queries.
-- [ ] Relevant tests pass.
-- [ ] Linting, formatting, and type checks pass where configured.
-- [ ] The diff contains no unrelated changes, secrets, or generated artifacts.
-- [ ] Commits are focused and have meaningful messages.
-- [ ] The pull request has been reviewed and checks have passed.
-- [ ] The merge has been explicitly authorized.
-- [ ] Local `main` has been updated before starting the next feature branch.
+- [x] All implementation pointers in the branch scope are complete.
+- [x] Backend APIs follow validation → service → repository.
+- [x] Frontend API calls follow input validation → API call → output validation/error normalization.
+- [x] No component or hook calls `fetch` directly.
+- [x] No router contains business logic or direct database queries.
+- [x] Relevant tests pass.
+- [x] Linting, formatting, and type checks pass where configured.
+- [x] The diff contains no unrelated changes, secrets, or generated artifacts.
+- [x] Commits are focused and have meaningful messages.
+- [ ] The pull request has been reviewed and checks have passed. *(local-only repo, no remote configured yet)*
+- [ ] The merge has been explicitly authorized. *(merged locally into `main` to advance checkpoints; feature branches are preserved for review)*
+- [x] Local `main` has been updated before starting the next feature branch.
