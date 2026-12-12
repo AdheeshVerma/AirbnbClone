@@ -447,6 +447,19 @@ This allows one booking to end on the same date another booking begins.
 
 ---
 
+## Feature 13 — Notifications and Toast Service
+
+**Branch:** `feature/notifications-and-toasts`
+
+> **CHECKPOINT 13 — COMPLETED (`feature/notifications-and-toasts`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/notifications-and-toasts`
+> - **Checks passed:** `pytest` (37 passed), `ruff check`, `ruff format --check` (63 files), `mypy` (0 issues), `tsc --noEmit`, `eslint` (0 errors, 12 warnings), zero direct `fetch()` calls outside `api-client.ts`
+> - **Key artifacts:** `Notification` model/repository/service/router (`GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`), automatic triggers on booking create/cancel & review create, `ToastProvider` (`success`/`error`/`info` floating pills), `NotificationBell` navbar dropdown with unread badge, and action toasts wired across auth, wishlist, checkout, trips, and reviews.
+> - **Resume command:** `git checkout feature/notifications-and-toasts`
+
+---
+
 ## Time Budget
 
 | Feature | Estimate |
