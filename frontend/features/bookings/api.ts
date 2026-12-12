@@ -26,6 +26,13 @@ export async function fetchMyBookings(): Promise<BookingDetail[]> {
   });
 }
 
+export async function fetchHostBookings(): Promise<BookingDetail[]> {
+  return apiRequest({
+    path: "/api/host/bookings",
+    outputSchema: z.array(bookingDetailSchema),
+  });
+}
+
 export async function cancelBooking(bookingId: number): Promise<BookingDetail> {
   if (!Number.isInteger(bookingId) || bookingId <= 0) {
     throw new ApiError({
