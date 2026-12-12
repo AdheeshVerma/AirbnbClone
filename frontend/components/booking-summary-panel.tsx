@@ -1,15 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import Link from "next/link";
-import { CheckCircle2, ChevronLeft, ChevronRight, Flag, Tag, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight, Flag, Tag, X } from "lucide-react";
 
-import { createBooking } from "@/features/bookings/api";
-import type { BookingDetail } from "@/features/bookings/schemas";
 import type { ListingDetail } from "@/features/listings/schemas";
-import { getUserFacingErrorMessage } from "@/lib/api-error";
 import { formatCurrencyCents, formatShortDate } from "@/lib/format";
-import { useCurrentUser } from "@/lib/user-context";
 
 const SERVICE_FEE_BPS = 1200;
 const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"] as const;
@@ -118,7 +114,7 @@ function MonthGrid({
 }
 
 export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
-  const { isAuthenticated, openAuthModal } = useCurrentUser();
+  const router = useRouter();
   const today = useMemo(() => new Date(), []);
   const todayIso = useMemo(() => getTodayIso(), []);
 
@@ -127,9 +123,6 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
   const [guests, setGuests] = useState(Math.min(1, listing.max_guests));
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [baseMonthOffset, setBaseMonthOffset] = useState(0);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [confirmedBooking, setConfirmedBooking] = useState<BookingDetail | null>(null);
 
   const popoverRef = useRef<HTMLDivElement>(null);
 
@@ -169,86 +162,20 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
     }
   };
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!isAuthenticated) {
-      openAuthModal("login", "guest");
-      return;
-    }
     if (!checkIn || !checkOut || nights <= 0) {
       setCalendarOpen(true);
       return;
     }
-    setError(null);
-    setSubmitting(true);
-
-    try {
-      const booking = await createBooking({
-        listing_id: listing.id,
-        check_in: checkIn,
-        check_out: checkOut,
-        guests,
-      });
-      setConfirmedBooking(booking);
-    } catch (err) {
-      setError(getUserFacingErrorMessage(err));
-    } finally {
-      setSubmitting(false);
-    }
+    const params = new URLSearchParams({
+      listingId: String(listing.id),
+      checkIn,
+      checkOut,
+      guests: String(guests),
+    });
+    router.push(`/checkout?${params.toString()}`);
   };
-
-  if (confirmedBooking) {
-    return (
-      <aside className="sticky top-24 space-y-4">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-sm">
-          <div className="flex items-center gap-2 text-emerald-700">
-            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-            <h2 className="text-lg font-bold">Booking confirmed!</h2>
-          </div>
-
-          <dl className="mt-4 space-y-2 text-sm text-ink">
-            <div className="flex justify-between">
-              <dt className="text-ink-muted">Confirmation #</dt>
-              <dd className="font-semibold">ST-{confirmedBooking.id}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-ink-muted">Dates</dt>
-              <dd className="font-medium">
-                {formatShortDate(confirmedBooking.check_in)} –{" "}
-                {formatShortDate(confirmedBooking.check_out)}
-              </dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-ink-muted">Guests</dt>
-              <dd className="font-medium">{confirmedBooking.guests}</dd>
-            </div>
-            <div className="flex justify-between border-t border-emerald-200 pt-2">
-              <dt className="font-semibold">Total paid</dt>
-              <dd className="font-bold">
-                {formatCurrencyCents(confirmedBooking.total_price_cents)}
-              </dd>
-            </div>
-          </dl>
-
-          <div className="mt-5 flex flex-col gap-2">
-            <Link
-              href="/trips"
-              className="w-full rounded-full bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:opacity-95"
-            >
-              View my trips
-            </Link>
-            <button
-              type="button"
-              onClick={() => setConfirmedBooking(null)}
-              className="w-full rounded-full border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface-soft"
-            >
-              Book another stay
-            </button>
-          </div>
-        </div>
-      </aside>
-    );
-  }
 
   return (
     <aside className="sticky top-24 space-y-4">
@@ -337,24 +264,11 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
             </label>
           </div>
 
-          {error && (
-            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
-              {error}
-            </p>
-          )}
-
           <button
             type="submit"
-            disabled={submitting}
-            className="w-full rounded-full bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] px-4 py-3 text-sm font-semibold text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-full bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] px-4 py-3 text-sm font-semibold text-white transition hover:opacity-95"
           >
-            {submitting
-              ? "Confirming..."
-              : isAuthenticated
-                ? nights > 0
-                  ? "Reserve"
-                  : "Check availability"
-                : "Log in to reserve"}
+            {nights > 0 ? "Reserve" : "Check availability"}
           </button>
 
           <p className="text-center text-xs text-ink-muted">You won&apos;t be charged yet</p>
