@@ -209,6 +209,14 @@ Keep each commit focused and make its message describe the resulting change.
 - Images and property attributes render correctly.
 - The page works on refresh and direct navigation.
 
+> **CHECKPOINT 3 — COMPLETED (`feature/listing-details`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/listing-details`
+> - **Commits:** `c318f04` (`feat: add listing detail retrieval API`), `babefdc` (`feat: build dynamic listing details page`), `bbfcacf` (`feat: add listing booking summary panel`)
+> - **Checks passed:** `pytest` (14 passed), `ruff check`, `ruff format --check`, `mypy` (0 issues), `tsc --noEmit`, `eslint` (0 errors, 4 img warnings), `next build`
+> - **Key artifacts:** `GET /api/listings/{id}` endpoint returning `ListingDetail` with host info, dynamic `/listing/[id]` page with gallery/amenities/host/404 UI, `BookingSummaryPanel`.
+> - **Resume command:** `git checkout feature/listing-details` (or `git checkout bbfcacf`)
+
 ---
 
 ## Feature 4 — Booking Flow
