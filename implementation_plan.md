@@ -332,6 +332,14 @@ This allows one booking to end on the same date another booking begins.
 - Forms validate input and display normalized API errors.
 - Dashboard data is loaded through the shared API client.
 
+> **CHECKPOINT 6 — COMPLETED (`feature/host-dashboard`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/host-dashboard`
+> - **Commits:** `a6a82ab` (`feat: implement host listing management APIs`), `7aec74d` (`feat: build host dashboard and listing forms`), `9153a37` (`feat: add host booking management`)
+> - **Checks passed:** `pytest` (24 passed), `ruff check`, `ruff format --check`, `mypy` (0 issues), `tsc --noEmit`, `eslint` (0 errors, 6 img warnings), `next build`
+> - **Key artifacts:** `POST/PUT/DELETE /api/listings` (soft delete + ownership check), `GET /api/host/listings`, `GET /api/host/bookings`, `/host` dashboard with listings & reservations tabs and reusable Zod-validated `ListingForm`.
+> - **Resume command:** `git checkout feature/host-dashboard` (or `git checkout 9153a37`)
+
 ---
 
 ## Feature 7 — Documentation, Tests, and Submission Readiness

@@ -1,0 +1,29 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+
+from app.api.deps import CurrentUser, get_booking_service, get_listing_service
+from app.schemas.booking import BookingDetailResponse
+from app.schemas.listing import ListingSummary
+from app.services.booking_service import BookingService
+from app.services.listing_service import ListingService
+
+router = APIRouter(prefix="/api/host", tags=["host"])
+
+
+@router.get("/listings", response_model=list[ListingSummary])
+def list_host_listings(
+    current_user: CurrentUser,
+    listing_service: Annotated[ListingService, Depends(get_listing_service)],
+) -> list[ListingSummary]:
+    listings = listing_service.list_host_listings(host=current_user)
+    return [ListingSummary.model_validate(item) for item in listings]
+
+
+@router.get("/bookings", response_model=list[BookingDetailResponse])
+def list_host_bookings(
+    current_user: CurrentUser,
+    booking_service: Annotated[BookingService, Depends(get_booking_service)],
+) -> list[BookingDetailResponse]:
+    bookings = booking_service.list_host_bookings(host=current_user)
+    return [BookingDetailResponse.model_validate(b) for b in bookings]

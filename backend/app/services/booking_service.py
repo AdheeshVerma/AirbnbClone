@@ -109,6 +109,9 @@ class BookingService:
     def list_guest_bookings(self, guest: User) -> list[Booking]:
         return self._bookings.list_by_guest(guest.id)
 
+    def list_host_bookings(self, host: User) -> list[Booking]:
+        return self._bookings.list_by_host(host.id)
+
     def cancel_booking(self, booking_id: int, actor: User) -> Booking:
         booking = self._bookings.get_by_id(booking_id)
         if booking is None:
