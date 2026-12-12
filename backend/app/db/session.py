@@ -30,11 +30,25 @@ engine = create_db_engine(settings.database_url)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
+def _ensure_sqlite_columns(target_engine: Engine) -> None:
+    """Apply lightweight MVP column additions for existing local SQLite databases."""
+    if not str(target_engine.url).startswith("sqlite"):
+        return
+    with target_engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(users)").fetchall()}
+        if "password_hash" not in columns:
+            conn.exec_driver_sql(
+                "ALTER TABLE users ADD COLUMN password_hash VARCHAR(255) NOT NULL DEFAULT ''"
+            )
+
+
 def init_db(target_engine: Engine | None = None) -> None:
     """Create all database tables for the MVP schema if they do not exist."""
     import app.models  # noqa: F401  Ensure ORM metadata is registered before create_all.
 
-    Base.metadata.create_all(bind=target_engine or engine)
+    resolved_engine = target_engine or engine
+    Base.metadata.create_all(bind=resolved_engine)
+    _ensure_sqlite_columns(resolved_engine)
 
 
 def get_db() -> Generator[Session, None, None]:

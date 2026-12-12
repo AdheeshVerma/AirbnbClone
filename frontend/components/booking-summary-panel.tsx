@@ -2,13 +2,14 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { CheckCircle2, Star } from "lucide-react";
+import { CheckCircle2, Flag, Tag } from "lucide-react";
 
 import { createBooking } from "@/features/bookings/api";
 import type { BookingDetail } from "@/features/bookings/schemas";
 import type { ListingDetail } from "@/features/listings/schemas";
 import { getUserFacingErrorMessage } from "@/lib/api-error";
 import { formatCurrencyCents, formatShortDate } from "@/lib/format";
+import { useCurrentUser } from "@/lib/user-context";
 
 const SERVICE_FEE_BPS = 1200;
 
@@ -35,10 +36,11 @@ function diffNights(checkIn: string, checkOut: string): number {
 }
 
 export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
+  const { isAuthenticated, openAuthModal } = useCurrentUser();
   const today = useMemo(() => getTodayIso(), []);
   const [checkIn, setCheckIn] = useState(() => addDaysIso(today, 3));
-  const [checkOut, setCheckOut] = useState(() => addDaysIso(today, 6));
-  const [guests, setGuests] = useState(Math.min(2, listing.max_guests));
+  const [checkOut, setCheckOut] = useState(() => addDaysIso(today, 5));
+  const [guests, setGuests] = useState(Math.min(1, listing.max_guests));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<BookingDetail | null>(null);
@@ -50,6 +52,10 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!isAuthenticated) {
+      openAuthModal("login", "guest");
+      return;
+    }
     setError(null);
     setSubmitting(true);
 
@@ -70,158 +76,163 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
 
   if (confirmedBooking) {
     return (
-      <aside className="sticky top-24 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-sm">
-        <div className="flex items-center gap-2 text-emerald-700">
-          <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-          <h2 className="text-lg font-bold">Booking confirmed!</h2>
-        </div>
+      <aside className="sticky top-24 space-y-4">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-sm">
+          <div className="flex items-center gap-2 text-emerald-700">
+            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+            <h2 className="text-lg font-bold">Booking confirmed!</h2>
+          </div>
 
-        <dl className="mt-4 space-y-2 text-sm text-ink">
-          <div className="flex justify-between">
-            <dt className="text-ink-muted">Confirmation #</dt>
-            <dd className="font-semibold">ST-{confirmedBooking.id}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-ink-muted">Dates</dt>
-            <dd className="font-medium">
-              {formatShortDate(confirmedBooking.check_in)} –{" "}
-              {formatShortDate(confirmedBooking.check_out)}
-            </dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-ink-muted">Guests</dt>
-            <dd className="font-medium">{confirmedBooking.guests}</dd>
-          </div>
-          <div className="flex justify-between border-t border-emerald-200 pt-2">
-            <dt className="font-semibold">Total paid</dt>
-            <dd className="font-bold">
-              {formatCurrencyCents(confirmedBooking.total_price_cents)}
-            </dd>
-          </div>
-        </dl>
+          <dl className="mt-4 space-y-2 text-sm text-ink">
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">Confirmation #</dt>
+              <dd className="font-semibold">ST-{confirmedBooking.id}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">Dates</dt>
+              <dd className="font-medium">
+                {formatShortDate(confirmedBooking.check_in)} –{" "}
+                {formatShortDate(confirmedBooking.check_out)}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-ink-muted">Guests</dt>
+              <dd className="font-medium">{confirmedBooking.guests}</dd>
+            </div>
+            <div className="flex justify-between border-t border-emerald-200 pt-2">
+              <dt className="font-semibold">Total paid</dt>
+              <dd className="font-bold">
+                {formatCurrencyCents(confirmedBooking.total_price_cents)}
+              </dd>
+            </div>
+          </dl>
 
-        <div className="mt-5 flex flex-col gap-2">
-          <Link
-            href="/trips"
-            className="w-full rounded-xl bg-brand px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-brand-dark"
-          >
-            View my trips
-          </Link>
-          <button
-            type="button"
-            onClick={() => setConfirmedBooking(null)}
-            className="w-full rounded-xl border border-surface-border bg-white px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface-soft"
-          >
-            Book another stay
-          </button>
+          <div className="mt-5 flex flex-col gap-2">
+            <Link
+              href="/trips"
+              className="w-full rounded-full bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:opacity-95"
+            >
+              View my trips
+            </Link>
+            <button
+              type="button"
+              onClick={() => setConfirmedBooking(null)}
+              className="w-full rounded-full border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface-soft"
+            >
+              Book another stay
+            </button>
+          </div>
         </div>
       </aside>
     );
   }
 
   return (
-    <aside className="sticky top-24 rounded-2xl border border-surface-border bg-white p-6 shadow-lg">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="text-xl font-bold text-ink">
-          {formatCurrencyCents(listing.price_per_night_cents)}
-          <span className="text-sm font-normal text-ink-muted"> / night</span>
-        </p>
-        <span className="flex items-center gap-1 text-xs font-medium text-ink">
-          <Star className="h-3.5 w-3.5 fill-ink text-ink" aria-hidden="true" />
-          {listing.rating.toFixed(2)} ({listing.review_count})
-        </span>
+    <aside className="sticky top-24 space-y-4">
+      {/* Prices include all fees pill matching airbnb.co.in */}
+      <div className="flex items-center justify-center gap-2 rounded-xl border border-surface-border bg-white px-4 py-3 text-sm font-medium text-ink shadow-sm">
+        <Tag className="h-4 w-4 fill-brand text-brand" aria-hidden="true" />
+        <span>Prices include all fees</span>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-        <div className="overflow-hidden rounded-xl border border-surface-border">
-          <div className="grid grid-cols-2 divide-x divide-surface-border border-b border-surface-border">
-            <label className="block p-2.5">
-              <span className="block text-[10px] font-bold uppercase tracking-wide text-ink">
-                Check-in
+      {/* Main reservation card */}
+      <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-[0_6px_16px_rgba(0,0,0,0.12)]">
+        <div className="flex items-baseline gap-1.5">
+          {nights > 0 ? (
+            <>
+              <span className="text-[22px] font-semibold text-ink underline decoration-neutral-400 underline-offset-4">
+                {formatCurrencyCents(estimatedTotal)}
               </span>
-              <input
-                type="date"
-                min={today}
-                value={checkIn}
-                onChange={(e) => setCheckIn(e.target.value)}
-                required
-                className="mt-0.5 w-full bg-transparent text-xs font-medium text-ink focus:outline-none sm:text-sm"
-              />
-            </label>
-            <label className="block p-2.5">
-              <span className="block text-[10px] font-bold uppercase tracking-wide text-ink">
-                Check-out
+              <span className="text-sm text-ink-muted">
+                for {nights} {nights === 1 ? "night" : "nights"}
               </span>
-              <input
-                type="date"
-                min={checkIn || today}
-                value={checkOut}
-                onChange={(e) => setCheckOut(e.target.value)}
-                required
-                className="mt-0.5 w-full bg-transparent text-xs font-medium text-ink focus:outline-none sm:text-sm"
-              />
-            </label>
-          </div>
-          <label className="block p-2.5">
-            <span className="block text-[10px] font-bold uppercase tracking-wide text-ink">
-              Guests
-            </span>
-            <select
-              value={guests}
-              onChange={(e) => setGuests(Number(e.target.value))}
-              className="mt-0.5 w-full bg-transparent text-sm font-medium text-ink focus:outline-none"
-            >
-              {Array.from({ length: listing.max_guests }, (_, idx) => idx + 1).map((count) => (
-                <option key={count} value={count}>
-                  {count} {count === 1 ? "guest" : "guests"}
-                </option>
-              ))}
-            </select>
-          </label>
+            </>
+          ) : (
+            <>
+              <span className="text-[22px] font-semibold text-ink">
+                {formatCurrencyCents(listing.price_per_night_cents)}
+              </span>
+              <span className="text-sm text-ink-muted">night</span>
+            </>
+          )}
         </div>
 
-        {error && (
-          <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={submitting || nights <= 0}
-          className="w-full rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {submitting ? "Confirming..." : "Reserve"}
-        </button>
-
-        <p className="text-center text-xs text-ink-muted">
-          You will not be charged in this demo. Final total is calculated by the server.
-        </p>
-
-        {nights > 0 && (
-          <div className="space-y-2 border-t border-surface-border pt-4 text-sm">
-            <div className="flex justify-between text-ink-muted">
-              <span>
-                {formatCurrencyCents(listing.price_per_night_cents)} × {nights}{" "}
-                {nights === 1 ? "night" : "nights"}
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+          <div className="overflow-hidden rounded-lg border border-neutral-400">
+            <div className="grid grid-cols-2 divide-x divide-neutral-400 border-b border-neutral-400">
+              <label className="block px-3 py-2">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-ink">
+                  Check-in
+                </span>
+                <input
+                  type="date"
+                  min={today}
+                  value={checkIn}
+                  onChange={(e) => setCheckIn(e.target.value)}
+                  required
+                  className="mt-0.5 w-full bg-transparent text-xs font-medium text-ink focus:outline-none"
+                />
+              </label>
+              <label className="block px-3 py-2">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-ink">
+                  Checkout
+                </span>
+                <input
+                  type="date"
+                  min={checkIn || today}
+                  value={checkOut}
+                  onChange={(e) => setCheckOut(e.target.value)}
+                  required
+                  className="mt-0.5 w-full bg-transparent text-xs font-medium text-ink focus:outline-none"
+                />
+              </label>
+            </div>
+            <label className="block px-3 py-2">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-ink">
+                Guests
               </span>
-              <span>{formatCurrencyCents(estimatedSubtotal)}</span>
-            </div>
-            <div className="flex justify-between text-ink-muted">
-              <span>Cleaning fee</span>
-              <span>{formatCurrencyCents(listing.cleaning_fee_cents)}</span>
-            </div>
-            <div className="flex justify-between text-ink-muted">
-              <span>Service fee (12%)</span>
-              <span>{formatCurrencyCents(estimatedServiceFee)}</span>
-            </div>
-            <div className="flex justify-between border-t border-surface-border pt-2 font-bold text-ink">
-              <span>Estimated total</span>
-              <span>{formatCurrencyCents(estimatedTotal)}</span>
-            </div>
+              <select
+                value={guests}
+                onChange={(e) => setGuests(Number(e.target.value))}
+                className="mt-0.5 w-full bg-transparent text-sm font-normal text-ink focus:outline-none"
+              >
+                {Array.from({ length: listing.max_guests }, (_, idx) => idx + 1).map((count) => (
+                  <option key={count} value={count}>
+                    {count} {count === 1 ? "guest" : "guests"}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-        )}
-      </form>
+
+          {error && (
+            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting || nights <= 0}
+            className="w-full rounded-full bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] px-4 py-3 text-sm font-semibold text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {submitting ? "Confirming..." : isAuthenticated ? "Reserve" : "Log in to reserve"}
+          </button>
+
+          <p className="text-center text-xs text-ink-muted">You won&apos;t be charged yet</p>
+        </form>
+      </div>
+
+      {/* Report link */}
+      <div className="flex justify-center pt-1">
+        <button
+          type="button"
+          className="inline-flex items-center gap-2 text-xs font-medium text-ink-muted underline underline-offset-2 transition hover:text-ink"
+        >
+          <Flag className="h-3.5 w-3.5" aria-hidden="true" />
+          Report this listing
+        </button>
+      </div>
     </aside>
   );
 }
