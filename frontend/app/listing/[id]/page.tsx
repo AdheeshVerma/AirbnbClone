@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 
 import { BookingSummaryPanel } from "@/components/booking-summary-panel";
+import { ReviewsSection } from "@/components/reviews-section";
 import { fetchListingById } from "@/features/listings/api";
 import type { ListingDetail } from "@/features/listings/schemas";
 import { ApiError, getUserFacingErrorMessage } from "@/lib/api-error";
@@ -214,9 +215,17 @@ export default function ListingDetailsPage() {
             </p>
             <div className="flex items-center gap-1.5 pt-1 text-sm font-semibold text-ink">
               <Star className="h-3.5 w-3.5 fill-ink text-ink" aria-hidden="true" />
-              <span>{listing.rating.toFixed(2)}</span>
-              <span>·</span>
-              <span className="underline">{listing.review_count} reviews</span>
+              {listing.review_count > 0 ? (
+                <>
+                  <span>{listing.rating.toFixed(2)}</span>
+                  <span>·</span>
+                  <a href="#reviews" className="underline">
+                    {listing.review_count} {listing.review_count === 1 ? "review" : "reviews"}
+                  </a>
+                </>
+              ) : (
+                <span>New</span>
+              )}
             </div>
           </div>
 
@@ -308,17 +317,17 @@ export default function ListingDetailsPage() {
             </section>
           )}
 
-          {/* Reviews summary anchor */}
-          <section id="reviews" className="space-y-2 border-b border-surface-border pb-6">
-            <h3 className="flex items-center gap-2 text-[22px] font-semibold text-ink">
-              <Star className="h-5 w-5 fill-ink text-ink" aria-hidden="true" />
-              {listing.rating.toFixed(2)} · {listing.review_count} reviews
-            </h3>
-            <p className="text-sm text-ink-muted">
-              Verified stays in {listing.location}. Detailed guest review feeds are out of scope
-              for the MVP.
-            </p>
-          </section>
+          {/* Reviews CRUD section */}
+          <ReviewsSection
+            listingId={listing.id}
+            initialRating={listing.rating}
+            initialReviewCount={listing.review_count}
+            onStatsChange={(avgRating, count) => {
+              setListing((prev) =>
+                prev ? { ...prev, rating: avgRating, review_count: count } : prev,
+              );
+            }}
+          />
 
           {/* Location anchor */}
           <section id="location" className="space-y-2">

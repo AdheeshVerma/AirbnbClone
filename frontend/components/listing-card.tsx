@@ -15,7 +15,7 @@ interface ListingCardProps {
 export function ListingCard({ listing, onWishlistChange }: ListingCardProps) {
   const { isSaved, toggleWishlist } = useWishlist();
   const liked = isSaved(listing.id);
-  const isGuestFavourite = listing.rating >= 4.9;
+  const isGuestFavourite = listing.review_count > 0 && listing.rating >= 4.9;
   const twoNightTotalCents = listing.price_per_night_cents * 2;
 
   return (
@@ -65,7 +65,7 @@ export function ListingCard({ listing, onWishlistChange }: ListingCardProps) {
             <span>·</span>
             <span className="inline-flex items-center gap-0.5">
               <Star className="h-2.5 w-2.5 fill-ink-muted text-ink-muted" aria-hidden="true" />
-              {listing.rating.toFixed(2)}
+              {listing.review_count > 0 ? listing.rating.toFixed(2) : "New"}
             </span>
           </p>
         </div>

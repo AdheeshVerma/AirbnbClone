@@ -434,6 +434,19 @@ This allows one booking to end on the same date another booking begins.
 
 ---
 
+## Feature 12 — Reviews CRUD for Listings
+
+**Branch:** `feature/listing-reviews`
+
+> **CHECKPOINT 12 — COMPLETED (`feature/listing-reviews`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/listing-reviews`
+> - **Checks passed:** `pytest` (36 passed), `ruff check`, `ruff format --check` (57 files), `mypy` (0 issues), `tsc --noEmit`, `eslint` (0 errors, 12 warnings), zero direct `fetch()` calls outside `api-client.ts`
+> - **Key artifacts:** `Review` model with rating `1..5` check & unique `(listing_id, author_id)` constraint, `ReviewRepository` (recomputes `listing.rating` & `listing.review_count`), `ReviewService` (ownership enforced), `GET/POST /api/listings/{id}/reviews`, `PUT/DELETE /api/reviews/{id}`, `ReviewsSection` component wired into `/listing/[id]`.
+> - **Resume command:** `git checkout feature/listing-reviews`
+
+---
+
 ## Time Budget
 
 | Feature | Estimate |

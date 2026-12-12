@@ -91,7 +91,7 @@ class ListingService:
             image_url=payload.image_url.strip(),
             image_urls=image_urls,
             amenities=payload.amenities,
-            rating=5.0,
+            rating=0.0,
             review_count=0,
             is_active=True,
         )
