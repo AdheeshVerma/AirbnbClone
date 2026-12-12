@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Globe, HelpCircle, LogOut, Menu, User } from "lucide-react";
+import { Globe, HelpCircle, LogOut, Menu, Moon, Sun, User } from "lucide-react";
 
+import { useTheme } from "@/lib/theme-context";
 import { useCurrentUser } from "@/lib/user-context";
 
 function AirbnbMark() {
@@ -23,6 +24,7 @@ function AirbnbMark() {
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const { isDark, toggleTheme } = useTheme();
   const { currentUser, isAuthenticated, openAuthModal, logoutUser } = useCurrentUser();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -46,7 +48,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-surface-border bg-white">
+    <header className="sticky top-0 z-40 border-b border-surface-border bg-surface transition-colors">
       <div className="mx-auto flex h-20 max-w-[1800px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
         {/* Belo logo mark + desktop wordmark matching airbnb.co.in */}
         <Link
@@ -102,8 +104,22 @@ export function Navbar() {
           </span>
         </nav>
 
-        {/* Two separate circular buttons matching airbnb.co.in screenshot */}
+        {/* Circular action buttons matching airbnb.co.in + dark mode toggle */}
         <div className="flex shrink-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-soft text-ink transition hover:bg-neutral-200/80"
+          >
+            {isDark ? (
+              <Sun className="h-[18px] w-[18px] stroke-[1.8]" aria-hidden="true" />
+            ) : (
+              <Moon className="h-[18px] w-[18px] stroke-[1.8]" aria-hidden="true" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() =>
@@ -178,6 +194,22 @@ export function Navbar() {
                   </>
                 )}
 
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    toggleTheme();
+                    setMenuOpen(false);
+                  }}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-ink transition hover:bg-surface-soft"
+                >
+                  {isDark ? (
+                    <Sun className="h-4 w-4 text-ink" aria-hidden="true" />
+                  ) : (
+                    <Moon className="h-4 w-4 text-ink" aria-hidden="true" />
+                  )}
+                  {isDark ? "Light mode" : "Dark mode"}
+                </button>
                 <button
                   type="button"
                   role="menuitem"

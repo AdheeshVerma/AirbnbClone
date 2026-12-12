@@ -15,18 +15,41 @@
     "Segoe UI",
     Roboto,
     sans-serif;
+
+  --surface: #ffffff;
+  --surface-card: #ffffff;
+  --surface-soft: #f7f7f7;
+  --surface-border: #ebebeb;
+  --ink: #222222;
+  --ink-muted: #717171;
+  --ink-subtle: #b0b0b0;
+  color-scheme: light;
+}
+
+html.dark {
+  --surface: #0f0f11;
+  --surface-card: #18181b;
+  --surface-soft: #232329;
+  --surface-border: #2e2e36;
+  --ink: #f5f5f7;
+  --ink-muted: #a1a1aa;
+  --ink-subtle: #71717a;
+  color-scheme: dark;
 }
 
 @layer base {
   html,
   body {
     font-family: var(--font-airbnb-sans);
-    background-color: #ffffff;
-    color: #222222;
+    background-color: var(--surface);
+    color: var(--ink);
     letter-spacing: -0.01em;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition:
+      background-color 180ms ease,
+      color 180ms ease;
   }
 
   button,
@@ -35,4 +58,96 @@
   textarea {
     font-family: inherit;
   }
+}
+
+/* Harmonize utility classes across modals, popovers, cards, and inputs in dark mode */
+html.dark .bg-white {
+  background-color: var(--surface-card);
+}
+
+html.dark .bg-white\/95 {
+  background-color: rgba(24, 24, 27, 0.92);
+}
+
+html.dark .bg-neutral-100,
+html.dark .hover\:bg-neutral-100\/80:hover {
+  background-color: #27272f;
+}
+
+html.dark .bg-neutral-200,
+html.dark .hover\:bg-neutral-200:hover,
+html.dark .hover\:bg-neutral-200\/80:hover {
+  background-color: #32323c;
+}
+
+html.dark .border-neutral-200,
+html.dark .border-neutral-300,
+html.dark .border-neutral-400,
+html.dark .divide-neutral-300 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-neutral-400 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--surface-border);
+}
+
+html.dark .text-neutral-300 {
+  color: #52525b;
+}
+
+html.dark .text-neutral-500,
+html.dark .text-neutral-600 {
+  color: #a1a1aa;
+}
+
+/* Invert high-contrast solid ink buttons cleanly in dark mode */
+html.dark .bg-ink {
+  background-color: #f5f5f7;
+  color: #111113;
+}
+
+html.dark .bg-ink.text-white {
+  color: #111113;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/70 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+
+html.dark .text-emerald-700 {
+  color: #6ee7b7;
+}
+
+html.dark .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+html.dark .bg-red-50,
+html.dark .hover\:bg-red-50:hover {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+
+html.dark .text-red-700,
+html.dark .text-red-600 {
+  color: #fca5a5;
+}
+
+html.dark .border-red-200 {
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+html.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+
+html.dark .text-amber-900,
+html.dark .text-amber-700 {
+  color: #fcd34d;
+}
+
+html.dark .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+html.dark option {
+  background-color: #18181b;
+  color: #f5f5f7;
 }
