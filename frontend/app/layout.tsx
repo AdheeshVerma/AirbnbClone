@@ -6,6 +6,7 @@ import { AuthModal } from "@/components/auth-modal";
 import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { ThemeProvider } from "@/lib/theme-context";
+import { ToastProvider } from "@/lib/toast-context";
 import { UserProvider } from "@/lib/user-context";
 import { WishlistProvider } from "@/lib/wishlist-context";
 
@@ -30,16 +31,18 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="flex min-h-screen flex-col bg-surface font-sans text-ink antialiased">
         <ThemeProvider>
-          <UserProvider>
-            <WishlistProvider>
-              <Navbar />
-              <main className="mx-auto w-full max-w-[1800px] flex-1 px-4 py-4 sm:px-6 lg:px-10">
-                {children}
-              </main>
-              <Footer />
-              <AuthModal />
-            </WishlistProvider>
-          </UserProvider>
+          <ToastProvider>
+            <UserProvider>
+              <WishlistProvider>
+                <Navbar />
+                <main className="mx-auto w-full max-w-[1800px] flex-1 px-4 py-4 sm:px-6 lg:px-10">
+                  {children}
+                </main>
+                <Footer />
+                <AuthModal />
+              </WishlistProvider>
+            </UserProvider>
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>

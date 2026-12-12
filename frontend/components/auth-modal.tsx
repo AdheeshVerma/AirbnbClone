@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff, Info, X } from "lucide-react";
 
 import { getUserFacingErrorMessage } from "@/lib/api-error";
+import { useToast } from "@/lib/toast-context";
 import { useCurrentUser, type AuthModalMode, type AuthRoleTab } from "@/lib/user-context";
 
 const DEMO_ACCOUNTS: Array<{
@@ -33,6 +34,7 @@ function BeloLogo() {
 export function AuthModal() {
   const { isAuthModalOpen, authModalMode, authModalRole, closeAuthModal, loginUser } =
     useCurrentUser();
+  const toast = useToast();
 
   const [mode, setMode] = useState<AuthModalMode>(authModalMode);
   const [role, setRole] = useState<AuthRoleTab>(authModalRole);
@@ -79,11 +81,12 @@ export function AuthModal() {
     setError(null);
     setSubmitting(true);
     try {
-      await loginUser({
+      const user = await loginUser({
         email,
         password,
         expected_role: role,
       });
+      toast.success(`Welcome back, ${user.name}!`);
     } catch (err) {
       setError(getUserFacingErrorMessage(err));
     } finally {

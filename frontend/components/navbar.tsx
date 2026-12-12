@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Globe, HelpCircle, LogOut, Menu, Moon, Sun, User } from "lucide-react";
 
+import { NotificationBell } from "@/components/notification-bell";
 import { useTheme } from "@/lib/theme-context";
+import { useToast } from "@/lib/toast-context";
 import { useCurrentUser } from "@/lib/user-context";
 
 function AirbnbMark() {
@@ -25,6 +27,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { isDark, toggleTheme } = useTheme();
+  const toast = useToast();
   const { currentUser, isAuthenticated, openAuthModal, logoutUser } = useCurrentUser();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -42,6 +45,7 @@ export function Navbar() {
   const handleLogout = async () => {
     setMenuOpen(false);
     await logoutUser();
+    toast.info("You have been logged out.");
     if (pathname.startsWith("/trips") || pathname.startsWith("/host")) {
       router.push("/");
     }
@@ -119,6 +123,8 @@ export function Navbar() {
               <Moon className="h-[18px] w-[18px] stroke-[1.8]" aria-hidden="true" />
             )}
           </button>
+
+          <NotificationBell />
 
           <button
             type="button"
