@@ -9,11 +9,13 @@ from app.db.session import get_db
 from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.listing_repository import ListingRepository
+from app.repositories.review_repository import ReviewRepository
 from app.repositories.user_repository import UserRepository
 from app.repositories.wishlist_repository import WishlistRepository
 from app.services.auth_service import AuthService
 from app.services.booking_service import BookingService
 from app.services.listing_service import ListingService
+from app.services.review_service import ReviewService
 from app.services.user_service import UserService
 from app.services.wishlist_service import WishlistService
 
@@ -73,6 +75,17 @@ def get_wishlist_service(
     listing_repo: Annotated[ListingRepository, Depends(get_listing_repository)],
 ) -> WishlistService:
     return WishlistService(wishlist_repo, listing_repo)
+
+
+def get_review_repository(db: DbSession) -> ReviewRepository:
+    return ReviewRepository(db)
+
+
+def get_review_service(
+    review_repo: Annotated[ReviewRepository, Depends(get_review_repository)],
+    listing_repo: Annotated[ListingRepository, Depends(get_listing_repository)],
+) -> ReviewService:
+    return ReviewService(review_repo, listing_repo)
 
 
 def get_current_user(
