@@ -151,10 +151,18 @@ export function Navbar() {
                       </span>
                     </div>
                     <Link
+                      href="/wishlists"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="block px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface-soft"
+                    >
+                      Wishlists
+                    </Link>
+                    <Link
                       href="/trips"
                       role="menuitem"
                       onClick={() => setMenuOpen(false)}
-                      className="block px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-surface-soft"
+                      className="block px-4 py-2.5 text-sm font-semibold text-ink transition hover:bg-surface-soft"
                     >
                       Trips
                     </Link>

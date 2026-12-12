@@ -35,6 +35,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/wishlists" className="hover:underline">
+                  Wishlists
+                </Link>
+              </li>
+              <li>
                 <Link href="/trips" className="hover:underline">
                   Your trips
                 </Link>

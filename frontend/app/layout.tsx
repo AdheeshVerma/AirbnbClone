@@ -6,6 +6,7 @@ import { AuthModal } from "@/components/auth-modal";
 import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { UserProvider } from "@/lib/user-context";
+import { WishlistProvider } from "@/lib/wishlist-context";
 
 export const metadata: Metadata = {
   title: "Airbnb | Holiday rentals, cabins, beach houses & more",
@@ -25,12 +26,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="flex min-h-screen flex-col bg-white font-sans text-ink antialiased">
         <UserProvider>
-          <Navbar />
-          <main className="mx-auto w-full max-w-[1800px] flex-1 px-4 py-4 sm:px-6 lg:px-10">
-            {children}
-          </main>
-          <Footer />
-          <AuthModal />
+          <WishlistProvider>
+            <Navbar />
+            <main className="mx-auto w-full max-w-[1800px] flex-1 px-4 py-4 sm:px-6 lg:px-10">
+              {children}
+            </main>
+            <Footer />
+            <AuthModal />
+          </WishlistProvider>
         </UserProvider>
       </body>
     </html>
