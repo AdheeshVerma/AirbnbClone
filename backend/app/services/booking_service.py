@@ -112,6 +112,15 @@ class BookingService:
     def list_host_bookings(self, host: User) -> list[Booking]:
         return self._bookings.list_by_host(host.id)
 
+    def get_booked_date_ranges(self, listing_id: int) -> list[tuple[date, date]]:
+        listing = self._listings.get_by_id(listing_id)
+        if listing is None:
+            raise NotFoundError("Listing not found.", code="LISTING_NOT_FOUND")
+        return self._bookings.list_confirmed_date_ranges(
+            listing_id=listing.id,
+            from_date=self._today(),
+        )
+
     def cancel_booking(self, booking_id: int, actor: User) -> Booking:
         booking = self._bookings.get_by_id(booking_id)
         if booking is None:

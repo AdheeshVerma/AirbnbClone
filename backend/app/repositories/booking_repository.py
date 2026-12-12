@@ -60,6 +60,22 @@ class BookingRepository:
         )
         return list(self._db.scalars(stmt).all())
 
+    def list_confirmed_date_ranges(
+        self, *, listing_id: int, from_date: date
+    ) -> list[tuple[date, date]]:
+        """Return confirmed [check_in, check_out) ranges ending after from_date."""
+        stmt = (
+            select(Booking.check_in, Booking.check_out)
+            .where(
+                Booking.listing_id == listing_id,
+                Booking.status == BookingStatus.CONFIRMED.value,
+                Booking.check_out > from_date,
+            )
+            .order_by(Booking.check_in.asc())
+        )
+        rows = self._db.execute(stmt).all()
+        return [(row[0], row[1]) for row in rows]
+
     def create(self, booking: Booking) -> Booking:
         self._db.add(booking)
         self._db.flush()

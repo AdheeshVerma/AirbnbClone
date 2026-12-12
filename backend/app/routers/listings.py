@@ -2,9 +2,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 
-from app.api.deps import CurrentUser, get_listing_service
+from app.api.deps import CurrentUser, get_booking_service, get_listing_service
 from app.schemas.common import PaginatedResponse
-from app.schemas.listing import ListingCreate, ListingDetail, ListingSummary, ListingUpdate
+from app.schemas.listing import (
+    BookedDateRange,
+    ListingCreate,
+    ListingDetail,
+    ListingSummary,
+    ListingUpdate,
+)
+from app.services.booking_service import BookingService
 from app.services.listing_service import ListingService
 
 router = APIRouter(prefix="/api/listings", tags=["listings"])
@@ -46,6 +53,15 @@ def get_listing(
 ) -> ListingDetail:
     listing = listing_service.get_listing_or_fail(listing_id)
     return ListingDetail.model_validate(listing)
+
+
+@router.get("/{listing_id}/availability", response_model=list[BookedDateRange])
+def get_listing_availability(
+    listing_id: Annotated[int, Path(ge=1)],
+    booking_service: Annotated[BookingService, Depends(get_booking_service)],
+) -> list[BookedDateRange]:
+    ranges = booking_service.get_booked_date_ranges(listing_id)
+    return [BookedDateRange(check_in=start, check_out=end) for start, end in ranges]
 
 
 @router.post("", response_model=ListingDetail, status_code=status.HTTP_201_CREATED)
