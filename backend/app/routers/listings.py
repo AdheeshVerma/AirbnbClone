@@ -1,10 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 
-from app.api.deps import get_listing_service
+from app.api.deps import CurrentUser, get_listing_service
 from app.schemas.common import PaginatedResponse
-from app.schemas.listing import ListingDetail, ListingSummary
+from app.schemas.listing import ListingCreate, ListingDetail, ListingSummary, ListingUpdate
 from app.services.listing_service import ListingService
 
 router = APIRouter(prefix="/api/listings", tags=["listings"])
@@ -46,3 +46,34 @@ def get_listing(
 ) -> ListingDetail:
     listing = listing_service.get_listing_or_fail(listing_id)
     return ListingDetail.model_validate(listing)
+
+
+@router.post("", response_model=ListingDetail, status_code=status.HTTP_201_CREATED)
+def create_listing(
+    payload: ListingCreate,
+    current_user: CurrentUser,
+    listing_service: Annotated[ListingService, Depends(get_listing_service)],
+) -> ListingDetail:
+    listing = listing_service.create_listing(payload, host=current_user)
+    return ListingDetail.model_validate(listing)
+
+
+@router.put("/{listing_id}", response_model=ListingDetail)
+def update_listing(
+    listing_id: Annotated[int, Path(ge=1)],
+    payload: ListingUpdate,
+    current_user: CurrentUser,
+    listing_service: Annotated[ListingService, Depends(get_listing_service)],
+) -> ListingDetail:
+    listing = listing_service.update_listing(listing_id, payload, actor=current_user)
+    return ListingDetail.model_validate(listing)
+
+
+@router.delete("/{listing_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_listing(
+    listing_id: Annotated[int, Path(ge=1)],
+    current_user: CurrentUser,
+    listing_service: Annotated[ListingService, Depends(get_listing_service)],
+) -> Response:
+    listing_service.deactivate_listing(listing_id, actor=current_user)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
