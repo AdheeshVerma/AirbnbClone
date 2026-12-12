@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import Depends, Header
 from sqlalchemy.orm import Session
 
+from app.adapters.s3_storage import ObjectStorageAdapter, S3StorageAdapter
 from app.core.config import Settings, get_settings
 from app.core.errors import ValidationError
 from app.db.session import get_db
@@ -16,6 +17,7 @@ from app.repositories.wishlist_repository import WishlistRepository
 from app.services.auth_service import AuthService
 from app.services.booking_service import BookingService
 from app.services.listing_service import ListingService
+from app.services.media_service import MediaService
 from app.services.notification_service import NotificationService
 from app.services.review_service import ReviewService
 from app.services.user_service import UserService
@@ -93,6 +95,16 @@ def get_wishlist_service(
 
 def get_review_repository(db: DbSession) -> ReviewRepository:
     return ReviewRepository(db)
+
+
+def get_object_storage(settings: AppSettings) -> ObjectStorageAdapter:
+    return S3StorageAdapter(settings)
+
+
+def get_media_service(
+    storage: Annotated[ObjectStorageAdapter, Depends(get_object_storage)],
+) -> MediaService:
+    return MediaService(storage)
 
 
 def get_review_service(
