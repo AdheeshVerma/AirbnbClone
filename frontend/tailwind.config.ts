@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: [
     "./app/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
@@ -31,14 +32,14 @@ const config: Config = {
           light: "#FFE7EB",
         },
         ink: {
-          DEFAULT: "#222222",
-          muted: "#717171",
-          subtle: "#B0B0B0",
+          DEFAULT: "var(--ink)",
+          muted: "var(--ink-muted)",
+          subtle: "var(--ink-subtle)",
         },
         surface: {
-          DEFAULT: "#FFFFFF",
-          soft: "#F7F7F7",
-          border: "#EBEBEB",
+          DEFAULT: "var(--surface)",
+          soft: "var(--surface-soft)",
+          border: "var(--surface-border)",
         },
       },
     },

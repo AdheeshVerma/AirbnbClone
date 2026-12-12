@@ -408,6 +408,19 @@ This allows one booking to end on the same date another booking begins.
 
 ---
 
+## Feature 10 — Dark Mode
+
+**Branch:** `feature/dark-mode`
+
+> **CHECKPOINT 10 — COMPLETED (`feature/dark-mode`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/dark-mode`
+> - **Checks passed:** `tsc --noEmit`, `eslint` (0 errors, 11 warnings)
+> - **Key artifacts:** `ThemeProvider` (`localStorage` + `prefers-color-scheme`), anti-flash init script in `layout.tsx`, CSS custom-property theme tokens in `globals.css` & `tailwind.config.ts` (`darkMode: "class"`), dark-mode harmonization for cards/modals/popovers/alerts, and Sun/Moon toggle button in navbar + hamburger menu.
+> - **Resume command:** `git checkout feature/dark-mode`
+
+---
+
 ## Time Budget
 
 | Feature | Estimate |
