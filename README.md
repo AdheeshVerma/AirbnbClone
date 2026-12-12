@@ -1,4 +1,4 @@
-# Stayly — Airbnb Clone MVP
+# Airbnb Clone MVP
 
 A full-stack Airbnb-style marketplace built with **Next.js (TypeScript + Tailwind CSS)**, **FastAPI (Python)**, **SQLite + SQLAlchemy**, and strict dual-layer validation using **Pydantic** on the backend and **Zod** on the frontend.
 
