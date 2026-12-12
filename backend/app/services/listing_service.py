@@ -1,6 +1,6 @@
 import math
 
-from app.core.errors import ValidationError
+from app.core.errors import NotFoundError, ValidationError
 from app.models.listing import Listing
 from app.repositories.listing_repository import ListingRepository
 
@@ -58,3 +58,11 @@ class ListingService:
         )
         total_pages = max(1, math.ceil(total / page_size)) if total > 0 else 1
         return items, total, page, page_size, total_pages
+
+    def get_listing_or_fail(self, listing_id: int) -> Listing:
+        if listing_id < 1:
+            raise ValidationError("Listing ID must be a positive integer.", code="INVALID_ID")
+        listing = self._listings.get_by_id(listing_id)
+        if listing is None:
+            raise NotFoundError("Listing not found.", code="LISTING_NOT_FOUND")
+        return listing

@@ -1,10 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 
 from app.api.deps import get_listing_service
 from app.schemas.common import PaginatedResponse
-from app.schemas.listing import ListingSummary
+from app.schemas.listing import ListingDetail, ListingSummary
 from app.services.listing_service import ListingService
 
 router = APIRouter(prefix="/api/listings", tags=["listings"])
@@ -37,3 +37,12 @@ def list_listings(
         page_size=size,
         total_pages=total_pages,
     )
+
+
+@router.get("/{listing_id}", response_model=ListingDetail)
+def get_listing(
+    listing_id: Annotated[int, Path(ge=1)],
+    listing_service: Annotated[ListingService, Depends(get_listing_service)],
+) -> ListingDetail:
+    listing = listing_service.get_listing_or_fail(listing_id)
+    return ListingDetail.model_validate(listing)

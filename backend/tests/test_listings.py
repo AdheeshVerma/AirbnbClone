@@ -47,3 +47,24 @@ def test_list_listings_rejects_inverted_price_range(client: TestClient) -> None:
     response = client.get("/api/listings?min_price_cents=40000&max_price_cents=10000")
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "INVALID_PRICE_FILTER"
+
+
+def test_get_listing_detail_returns_host_and_attributes(client: TestClient) -> None:
+    list_res = client.get("/api/listings?page=1&page_size=1")
+    listing_id = list_res.json()["items"][0]["id"]
+
+    response = client.get(f"/api/listings/{listing_id}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["id"] == listing_id
+    assert "description" in data
+    assert "amenities" in data
+    assert "image_urls" in data
+    assert "host" in data
+    assert data["host"]["name"]
+
+
+def test_get_listing_detail_missing_returns_404(client: TestClient) -> None:
+    response = client.get("/api/listings/999999")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "LISTING_NOT_FOUND"
