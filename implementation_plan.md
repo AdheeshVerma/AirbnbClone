@@ -134,6 +134,14 @@ Keep each commit focused and make its message describe the resulting change.
 - Frontend can communicate with the backend through the centralized API client.
 - Both three-layer API structures are established.
 
+> **CHECKPOINT 1 — COMPLETED (`feature/backend-foundation`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/backend-foundation`
+> - **Commits:** `530aed5` (`chore: initialize frontend and backend projects`), `e2a2027` (`feat: establish database and core domain models`), `c5058ff` (`feat: add reusable application architecture`)
+> - **Checks passed:** `pytest` (7 passed), `ruff check`, `ruff format --check`, `mypy` (0 issues), `tsc --noEmit`, `eslint`, `next build`
+> - **Key artifacts:** FastAPI app + SQLite (`PRAGMA foreign_keys=ON`), `User`/`Listing`/`Booking` models & Pydantic schemas (integer cents for money), uniform `AppError` JSON error handling, idempotent `seed.py` (3 demo users), Next.js + Tailwind + Zod 3-layer `apiRequest` client, demo user switcher navbar.
+> - **Resume command:** `git checkout feature/backend-foundation` (or `git checkout c5058ff`)
+
 ---
 
 ## Feature 2 — Listing Browse and Search
