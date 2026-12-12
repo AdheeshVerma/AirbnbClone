@@ -72,6 +72,20 @@ cp .env.example .env.local
 npm run dev
 ```
 
+### 3. Run with Docker Compose
+
+```bash
+# Ensure backend/.env exists (copy from backend/.env.example if needed)
+cp -n backend/.env.example backend/.env
+
+# Build and start both containers (frontend :3000, backend :8000)
+docker compose up --build
+```
+
+- **Frontend:** `http://localhost:3000`
+- **Backend API:** `http://localhost:8000` (Swagger docs at `/docs`)
+- SQLite data persists in the named Docker volume `backend_data` (`/data/airbnb.db`) and is seeded idempotently on startup.
+
 ## Environment Variables
 
 ### Backend (`backend/.env`)
