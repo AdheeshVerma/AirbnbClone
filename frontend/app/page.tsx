@@ -2,18 +2,55 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 
+import { ExploreExtras } from "@/components/explore-extras";
 import { ListingCard } from "@/components/listing-card";
 import { SearchFilters, type FilterFormValues } from "@/components/search-filters";
 import { fetchListings } from "@/features/listings/api";
-import type { PaginatedListings } from "@/features/listings/schemas";
+import type { ListingSummary, PaginatedListings } from "@/features/listings/schemas";
 import { getUserFacingErrorMessage } from "@/lib/api-error";
 
 function parseOptionalPositiveInt(value: string | null): number | undefined {
   if (!value) return undefined;
   const num = Number(value);
   return Number.isInteger(num) && num >= 0 ? num : undefined;
+}
+
+function ListingSectionRow({
+  title,
+  subtitle,
+  items,
+}: {
+  title: string;
+  subtitle?: string;
+  items: ListingSummary[];
+}) {
+  if (items.length === 0) return null;
+  return (
+    <section className="space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className="flex items-center gap-2 text-[19px] font-semibold tracking-tight text-ink">
+            <span>{title}</span>
+            <span
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface-soft text-ink"
+              aria-hidden="true"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+            </span>
+          </h2>
+          {subtitle && <p className="text-[13px] text-ink-muted">{subtitle}</p>}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        {items.map((listing) => (
+          <ListingCard key={listing.id} listing={listing} />
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function ExploreContent() {
@@ -27,8 +64,18 @@ function ExploreContent() {
       maxPrice: searchParams.get("maxPrice") ?? "",
       guests: searchParams.get("guests") ?? "",
       propertyType: searchParams.get("propertyType") ?? "",
+      checkIn: searchParams.get("checkIn") ?? "",
+      checkOut: searchParams.get("checkOut") ?? "",
     }),
     [searchParams],
+  );
+
+  const hasActiveFilter = Boolean(
+    currentFilters.location ||
+      currentFilters.minPrice ||
+      currentFilters.maxPrice ||
+      currentFilters.guests ||
+      currentFilters.propertyType,
   );
 
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
@@ -52,7 +99,7 @@ function ExploreContent() {
         guests: guests && guests > 0 ? guests : undefined,
         property_type: currentFilters.propertyType || undefined,
         page,
-        page_size: 8,
+        page_size: hasActiveFilter ? 15 : 20,
       });
       setData(response);
     } catch (err) {
@@ -61,7 +108,7 @@ function ExploreContent() {
     } finally {
       setLoading(false);
     }
-  }, [currentFilters, page]);
+  }, [currentFilters, page, hasActiveFilter]);
 
   useEffect(() => {
     void loadListings();
@@ -74,6 +121,8 @@ function ExploreContent() {
     if (values.maxPrice.trim()) params.set("maxPrice", values.maxPrice.trim());
     if (values.guests.trim()) params.set("guests", values.guests.trim());
     if (values.propertyType.trim()) params.set("propertyType", values.propertyType.trim());
+    if (values.checkIn?.trim()) params.set("checkIn", values.checkIn.trim());
+    if (values.checkOut?.trim()) params.set("checkOut", values.checkOut.trim());
     if (nextPage > 1) params.set("page", String(nextPage));
 
     const queryString = params.toString();
@@ -84,17 +133,21 @@ function ExploreContent() {
     router.push("/");
   };
 
-  return (
-    <div className="space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          Find your next stay
-        </h1>
-        <p className="text-sm text-ink-muted">
-          Explore curated cabins, villas, lofts, and homes ready to book.
-        </p>
-      </div>
+  const guestFavourites = useMemo(
+    () => (data?.items ?? []).filter((item) => item.rating >= 4.9).slice(0, 5),
+    [data],
+  );
+  const popularHomes = useMemo(() => {
+    const favIds = new Set(guestFavourites.map((item) => item.id));
+    return (data?.items ?? []).filter((item) => !favIds.has(item.id)).slice(0, 5);
+  }, [data, guestFavourites]);
+  const moreStays = useMemo(() => {
+    const shownIds = new Set([...guestFavourites, ...popularHomes].map((item) => item.id));
+    return (data?.items ?? []).filter((item) => !shownIds.has(item.id));
+  }, [data, guestFavourites, popularHomes]);
 
+  return (
+    <div className="space-y-8 pb-8">
       <SearchFilters
         key={searchParams.toString()}
         initialValues={currentFilters}
@@ -103,15 +156,16 @@ function ExploreContent() {
       />
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, idx) => (
-            <div key={idx} className="animate-pulse space-y-3">
-              <div className="aspect-[4/3] rounded-2xl bg-surface-soft" />
-              <div className="h-4 w-3/4 rounded bg-surface-soft" />
-              <div className="h-3 w-1/2 rounded bg-surface-soft" />
-              <div className="h-4 w-1/3 rounded bg-surface-soft" />
-            </div>
-          ))}
+        <div className="space-y-8">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            {Array.from({ length: 10 }).map((_, idx) => (
+              <div key={idx} className="animate-pulse space-y-2">
+                <div className="aspect-square rounded-xl bg-surface-soft" />
+                <div className="h-3.5 w-3/4 rounded bg-surface-soft" />
+                <div className="h-3 w-1/2 rounded bg-surface-soft" />
+              </div>
+            ))}
+          </div>
         </div>
       ) : error ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
@@ -119,7 +173,7 @@ function ExploreContent() {
           <button
             type="button"
             onClick={() => void loadListings()}
-            className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700"
+            className="mt-3 rounded-full bg-red-600 px-5 py-2 text-xs font-semibold text-white hover:bg-red-700"
           >
             Try again
           </button>
@@ -133,42 +187,58 @@ function ExploreContent() {
           <button
             type="button"
             onClick={resetFilters}
-            className="mt-4 rounded-xl border border-ink px-4 py-2 text-sm font-medium text-ink transition hover:bg-ink hover:text-white"
+            className="mt-4 rounded-full border border-ink px-5 py-2 text-sm font-medium text-ink transition hover:bg-ink hover:text-white"
           >
             Clear all filters
           </button>
         </div>
       ) : data ? (
-        <div className="space-y-8">
-          <p className="text-xs font-medium text-ink-muted">
-            Showing {data.items.length} of {data.total} {data.total === 1 ? "stay" : "stays"}
-          </p>
-
-          <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-            {data.items.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
-            ))}
-          </div>
+        <div className="space-y-9">
+          {!hasActiveFilter ? (
+            <>
+              <ListingSectionRow
+                title="Guest favourite homes"
+                subtitle="Indian guests often rate these homes highly"
+                items={guestFavourites}
+              />
+              <ListingSectionRow title="Popular homes" items={popularHomes} />
+              <ListingSectionRow title="More stays to explore" items={moreStays} />
+              <ExploreExtras
+                onSelectCity={(city) => updateQuery({ ...currentFilters, location: city }, 1)}
+              />
+            </>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-xs font-medium text-ink-muted">
+                {data.total} {data.total === 1 ? "stay" : "stays"} found
+              </p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                {data.items.map((listing) => (
+                  <ListingCard key={listing.id} listing={listing} />
+                ))}
+              </div>
+            </div>
+          )}
 
           {data.total_pages > 1 && (
-            <div className="flex items-center justify-center gap-4 pt-4">
+            <div className="flex items-center justify-center gap-4 pt-2">
               <button
                 type="button"
                 disabled={data.page <= 1}
                 onClick={() => updateQuery(currentFilters, data.page - 1)}
-                className="flex items-center gap-1 rounded-full border border-surface-border px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center gap-1 rounded-full border border-surface-border px-4 py-2 text-xs font-medium text-ink transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 Previous
               </button>
-              <span className="text-sm text-ink-muted">
+              <span className="text-xs text-ink-muted">
                 Page {data.page} of {data.total_pages}
               </span>
               <button
                 type="button"
                 disabled={data.page >= data.total_pages}
                 onClick={() => updateQuery(currentFilters, data.page + 1)}
-                className="flex items-center gap-1 rounded-full border border-surface-border px-4 py-2 text-sm font-medium text-ink transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center gap-1 rounded-full border border-surface-border px-4 py-2 text-xs font-medium text-ink transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Next
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />

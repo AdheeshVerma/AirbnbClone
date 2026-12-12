@@ -1,5 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
-import { Star, Users } from "lucide-react";
+import { Heart, Star } from "lucide-react";
 
 import type { ListingSummary } from "@/features/listings/schemas";
 import { formatCurrencyCents } from "@/lib/format";
@@ -9,51 +12,60 @@ interface ListingCardProps {
 }
 
 export function ListingCard({ listing }: ListingCardProps) {
+  const [liked, setLiked] = useState(false);
+  const isGuestFavourite = listing.rating >= 4.9;
+  const twoNightTotalCents = listing.price_per_night_cents * 2;
+
   return (
-    <Link href={`/listing/${listing.id}`} className="group block focus:outline-none">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-surface-soft">
-        <img
-          src={listing.image_url}
-          alt={listing.title}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          loading="lazy"
+    <article className="group relative min-w-0">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          setLiked((prev) => !prev);
+        }}
+        aria-label={
+          liked ? `Remove ${listing.title} from wishlist` : `Save ${listing.title} to wishlist`
+        }
+        className="absolute right-2.5 top-2.5 z-10 rounded-full p-0.5 transition hover:scale-110"
+      >
+        <Heart
+          className={`h-5 w-5 drop-shadow ${
+            liked ? "fill-brand text-brand" : "fill-black/45 text-white"
+          }`}
+          strokeWidth={1.8}
         />
-        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-ink shadow-sm backdrop-blur">
-          {listing.property_type}
-        </span>
-      </div>
+      </button>
 
-      <div className="mt-3 space-y-1">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="truncate text-sm font-semibold text-ink group-hover:underline">
-            {listing.location}
+      <Link href={`/listing/${listing.id}`} className="block focus:outline-none">
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-soft">
+          <img
+            src={listing.image_url}
+            alt={listing.title}
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+            loading="lazy"
+          />
+          {isGuestFavourite && (
+            <span className="absolute left-2.5 top-2.5 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-ink shadow-sm backdrop-blur">
+              Guest favourite
+            </span>
+          )}
+        </div>
+
+        <div className="mt-2 space-y-0.5">
+          <h3 className="truncate text-[13px] font-semibold leading-snug text-ink">
+            {listing.property_type} in {listing.city}
           </h3>
-          <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-ink">
-            <Star className="h-3.5 w-3.5 fill-ink text-ink" aria-hidden="true" />
-            {listing.rating.toFixed(2)}
-          </span>
+          <p className="flex items-center gap-1 truncate text-[12px] text-ink-muted">
+            <span>{formatCurrencyCents(twoNightTotalCents)} for 2 nights</span>
+            <span>·</span>
+            <span className="inline-flex items-center gap-0.5">
+              <Star className="h-2.5 w-2.5 fill-ink-muted text-ink-muted" aria-hidden="true" />
+              {listing.rating.toFixed(2)}
+            </span>
+          </p>
         </div>
-
-        <p className="truncate text-sm text-ink-muted">{listing.title}</p>
-
-        <div className="flex items-center gap-2 text-xs text-ink-muted">
-          <span className="flex items-center gap-1">
-            <Users className="h-3.5 w-3.5" aria-hidden="true" />
-            Up to {listing.max_guests}
-          </span>
-          <span>·</span>
-          <span>
-            {listing.bedrooms} {listing.bedrooms === 1 ? "bedroom" : "bedrooms"}
-          </span>
-        </div>
-
-        <p className="pt-1 text-sm text-ink">
-          <span className="font-semibold">
-            {formatCurrencyCents(listing.price_per_night_cents)}
-          </span>{" "}
-          <span className="text-ink-muted">night</span>
-        </p>
-      </div>
-    </Link>
+      </Link>
+    </article>
   );
 }

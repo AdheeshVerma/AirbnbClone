@@ -93,17 +93,19 @@ npm run dev
 
 ## Demo Accounts (Seeded)
 
-Use the user switcher in the top-right navbar to switch between demo identities (sent via `X-User-Id` header):
+Use the profile menu in the top-right header → **Log in** to sign in as a Guest or Host (Sign up UI is included for parity with Airbnb, while actual registration is disabled in this demo):
 
-- **Maya Patel** (`guest@example.com`) — Guest
-- **Clara Bennett** (`clara.host@example.com`) — Host (Superhost)
-- **Daniel Morales** (`daniel.host@example.com`) — Host (Superhost)
+- **Maya Patel** (`guest@example.com` / `Guest@123`) — Guest
+- **Clara Bennett** (`clara.host@example.com` / `Host@123`) — Host (Superhost)
+- **Daniel Morales** (`daniel.host@example.com` / `Host@123`) — Host (Superhost)
 
 ## API Endpoints
 
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/health` | Health check and DB connectivity |
+| `POST` | `/api/auth/login` | Mock login with email, PBKDF2-hashed password check, and optional role check |
+| `POST` | `/api/auth/logout` | Stateless mock logout confirmation |
 | `GET` | `/api/users` | List seeded demo users |
 | `GET` | `/api/users/me` | Resolve active mock user |
 | `GET` | `/api/listings` | Search/filter listings (`location`, `min_price_cents`, `max_price_cents`, `guests`, `property_type`, `page`, `page_size`) |

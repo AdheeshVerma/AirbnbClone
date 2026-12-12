@@ -9,6 +9,21 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: [
+          '"Airbnb Cereal VF"',
+          '"Circular"',
+          '"Plus Jakarta Sans"',
+          '"Inter"',
+          '"Adwaita Sans"',
+          "system-ui",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"Segoe UI"',
+          "Roboto",
+          "sans-serif",
+        ],
+      },
       colors: {
         brand: {
           DEFAULT: "#FF385C",

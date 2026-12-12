@@ -381,6 +381,20 @@ This allows one booking to end on the same date another booking begins.
 
 ---
 
+## Feature 8 — Official Airbnb India UI/UX Parity and Mock Auth
+
+**Branch:** `feature/airbnb-ui-and-mock-auth`
+
+> **CHECKPOINT 8 — COMPLETED (`feature/airbnb-ui-and-mock-auth`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/airbnb-ui-and-mock-auth`
+> - **Commits:** `a965b3e` (`feat: add mock password hashing and login/logout API`), `f8c2976` (`feat: build Airbnb-style auth modal, profile menu, and footer`), `f7a4f6b` (`feat: redesign explore UI to match airbnb.co.in and add auth guards`)
+> - **Checks passed:** `pytest` (29 passed), `ruff check`, `ruff format --check`, `mypy` (0 issues in 45 files), `tsc --noEmit`, `eslint` (0 errors, 7 img warnings), `next build`
+> - **Key artifacts:** PBKDF2-hashed mock passwords in `seed.py` (`Guest@123` / `Host@123`), `POST /api/auth/login` (with optional role check) & `POST /api/auth/logout`, Airbnb-style Belo header + profile menu dropdown + Auth modal (working Log in as Guest/Host, disabled Sign up UI, Log out), `₹ INR` currency formatting, pill search bar, horizontal category strip, Guest favourite + heart wishlist photo cards, footer, and auth guards on `/trips`, `/host`, and Reserve button.
+> - **Resume command:** `git checkout feature/airbnb-ui-and-mock-auth` (or `git checkout f7a4f6b`)
+
+---
+
 ## Time Budget
 
 | Feature | Estimate |

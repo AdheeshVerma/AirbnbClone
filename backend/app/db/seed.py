@@ -4,6 +4,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_password
 from app.db.session import SessionLocal, init_db
 from app.models.listing import Listing
 from app.models.user import User, UserRole
@@ -14,6 +15,7 @@ DEMO_USERS: list[dict[str, Any]] = [
     {
         "name": "Maya Patel",
         "email": "guest@example.com",
+        "password": "Guest@123",
         "role": UserRole.GUEST.value,
         "avatar_url": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
         "bio": "Design enthusiast exploring cozy cabins and coastal retreats.",
@@ -22,6 +24,7 @@ DEMO_USERS: list[dict[str, Any]] = [
     {
         "name": "Clara Bennett",
         "email": "clara.host@example.com",
+        "password": "Host@123",
         "role": UserRole.HOST.value,
         "avatar_url": "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=200&q=80",
         "bio": "Architect and Superhost sharing warm, thoughtfully restored homes.",
@@ -30,6 +33,7 @@ DEMO_USERS: list[dict[str, Any]] = [
     {
         "name": "Daniel Morales",
         "email": "daniel.host@example.com",
+        "password": "Host@123",
         "role": UserRole.HOST.value,
         "avatar_url": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
         "bio": "Outdoor lover hosting mountain cabins and desert escapes.",
@@ -334,11 +338,16 @@ def seed_users(db: Session) -> dict[str, User]:
             existing = User(
                 name=str(user_data["name"]),
                 email=email,
+                password_hash=hash_password(str(user_data["password"])),
                 role=str(user_data["role"]),
                 avatar_url=str(user_data["avatar_url"]),
                 bio=str(user_data["bio"]),
                 is_superhost=bool(user_data["is_superhost"]),
             )
+            db.add(existing)
+            db.flush()
+        elif not existing.password_hash:
+            existing.password_hash = hash_password(str(user_data["password"]))
             db.add(existing)
             db.flush()
         users_by_email[email] = existing

@@ -2,7 +2,37 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  background-color: #ffffff;
-  color: #222222;
+:root {
+  --font-airbnb-sans:
+    "Airbnb Cereal VF",
+    "Circular",
+    "Plus Jakarta Sans",
+    "Inter",
+    "Adwaita Sans",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-airbnb-sans);
+    background-color: #ffffff;
+    color: #222222;
+    letter-spacing: -0.01em;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
 }

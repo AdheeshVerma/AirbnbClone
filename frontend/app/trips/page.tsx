@@ -10,7 +10,7 @@ import { getUserFacingErrorMessage } from "@/lib/api-error";
 import { useCurrentUser } from "@/lib/user-context";
 
 export default function TripsPage() {
-  const { currentUser, isLoading: userLoading } = useCurrentUser();
+  const { currentUser, isAuthenticated, isLoading: userLoading, openAuthModal } = useCurrentUser();
   const [bookings, setBookings] = useState<BookingDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -30,10 +30,13 @@ export default function TripsPage() {
   }, []);
 
   useEffect(() => {
-    if (!userLoading) {
+    if (!userLoading && isAuthenticated) {
       void loadBookings();
+    } else if (!userLoading && !isAuthenticated) {
+      setBookings([]);
+      setLoading(false);
     }
-  }, [userLoading, currentUser?.id, loadBookings]);
+  }, [userLoading, isAuthenticated, currentUser?.id, loadBookings]);
 
   const handleCancel = async (bookingId: number) => {
     setCancellingId(bookingId);
@@ -70,6 +73,21 @@ export default function TripsPage() {
           {Array.from({ length: 2 }).map((_, idx) => (
             <div key={idx} className="h-44 animate-pulse rounded-2xl bg-surface-soft" />
           ))}
+        </div>
+      ) : !isAuthenticated ? (
+        <div className="rounded-2xl border border-surface-border bg-surface-soft p-12 text-center">
+          <h2 className="text-lg font-semibold text-ink">Log in to view your trips</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Once you log in as a Guest or Host, your confirmed and past reservations will appear
+            here.
+          </p>
+          <button
+            type="button"
+            onClick={() => openAuthModal("login", "guest")}
+            className="mt-5 inline-block rounded-xl bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-95"
+          >
+            Log in
+          </button>
         </div>
       ) : bookings.length === 0 ? (
         <div className="rounded-2xl border border-surface-border bg-surface-soft p-12 text-center">

@@ -22,7 +22,7 @@ import { useCurrentUser } from "@/lib/user-context";
 type ActiveTab = "listings" | "bookings";
 
 export default function HostDashboardPage() {
-  const { currentUser, isLoading: userLoading } = useCurrentUser();
+  const { currentUser, isAuthenticated, isLoading: userLoading, openAuthModal } = useCurrentUser();
   const [tab, setTab] = useState<ActiveTab>("listings");
   const [listings, setListings] = useState<ListingSummary[]>([]);
   const [bookings, setBookings] = useState<BookingDetail[]>([]);
@@ -51,10 +51,14 @@ export default function HostDashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (!userLoading) {
+    if (!userLoading && isAuthenticated) {
       void loadData();
+    } else if (!userLoading && !isAuthenticated) {
+      setListings([]);
+      setBookings([]);
+      setLoading(false);
     }
-  }, [userLoading, currentUser?.id, loadData]);
+  }, [userLoading, isAuthenticated, currentUser?.id, loadData]);
 
   const handleCreate = async (values: ListingFormInput) => {
     await createListing(values);
@@ -110,17 +114,19 @@ export default function HostDashboardPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setEditingListing(null);
-            setShowCreateForm((prev) => !prev);
-          }}
-          className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          New listing
-        </button>
+        {isAuthenticated && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingListing(null);
+              setShowCreateForm((prev) => !prev);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New listing
+          </button>
+        )}
       </div>
 
       {error && (
@@ -177,7 +183,22 @@ export default function HostDashboardPage() {
         </button>
       </div>
 
-      {loading || userLoading ? (
+      {!userLoading && !isAuthenticated ? (
+        <div className="rounded-2xl border border-surface-border bg-surface-soft p-12 text-center">
+          <h2 className="text-lg font-semibold text-ink">Log in as a Host to manage listings</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Sign in with one of the seeded Host accounts to publish homes and view guest
+            reservations.
+          </p>
+          <button
+            type="button"
+            onClick={() => openAuthModal("login", "host")}
+            className="mt-5 inline-block rounded-xl bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] px-6 py-2.5 text-sm font-semibold text-white transition hover:opacity-95"
+          >
+            Log in as Host
+          </button>
+        </div>
+      ) : loading || userLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {Array.from({ length: 2 }).map((_, idx) => (
             <div key={idx} className="h-36 animate-pulse rounded-2xl bg-surface-soft" />

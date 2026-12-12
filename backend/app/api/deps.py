@@ -10,6 +10,7 @@ from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.listing_repository import ListingRepository
 from app.repositories.user_repository import UserRepository
+from app.services.auth_service import AuthService
 from app.services.booking_service import BookingService
 from app.services.listing_service import ListingService
 from app.services.user_service import UserService
@@ -26,6 +27,12 @@ def get_user_service(
     user_repo: Annotated[UserRepository, Depends(get_user_repository)],
 ) -> UserService:
     return UserService(user_repo)
+
+
+def get_auth_service(
+    user_repo: Annotated[UserRepository, Depends(get_user_repository)],
+) -> AuthService:
+    return AuthService(user_repo)
 
 
 def get_listing_repository(db: DbSession) -> ListingRepository:
