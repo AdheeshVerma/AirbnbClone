@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from app.core.errors import ConflictError, NotFoundError, ValidationError
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationError
 from app.models.booking import Booking, BookingStatus
 from app.models.user import User
 from app.repositories.booking_repository import BookingRepository
@@ -105,3 +105,23 @@ class BookingService:
         except Exception:
             self._bookings.rollback()
             raise
+
+    def list_guest_bookings(self, guest: User) -> list[Booking]:
+        return self._bookings.list_by_guest(guest.id)
+
+    def cancel_booking(self, booking_id: int, actor: User) -> Booking:
+        booking = self._bookings.get_by_id(booking_id)
+        if booking is None:
+            raise NotFoundError("Booking not found.", code="BOOKING_NOT_FOUND")
+        if booking.guest_id != actor.id:
+            raise ForbiddenError(
+                "You can only cancel your own bookings.",
+                code="FORBIDDEN_BOOKING_ACTION",
+            )
+        if booking.status == BookingStatus.CANCELLED.value:
+            raise ConflictError(
+                "This booking has already been cancelled.",
+                code="BOOKING_ALREADY_CANCELLED",
+            )
+        booking.status = BookingStatus.CANCELLED.value
+        return self._bookings.save(booking)

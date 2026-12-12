@@ -294,6 +294,14 @@ This allows one booking to end on the same date another booking begins.
 - Cancellation updates the booking state and is reflected in the UI.
 - Users cannot cancel bookings belonging to someone else.
 
+> **CHECKPOINT 5 — COMPLETED (`feature/trips-management`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/trips-management`
+> - **Commits:** `2037863` (`feat: implement user booking retrieval and cancellation API`), `157ebe8` (`feat: build trips management page`), `d4655df` (`feat: add booking cancellation client layer`)
+> - **Checks passed:** `pytest` (21 passed), `ruff check`, `ruff format --check`, `mypy` (0 issues), `tsc --noEmit`, `eslint` (0 errors, 5 img warnings), `next build`
+> - **Key artifacts:** `GET /api/bookings/me`, `POST /api/bookings/{id}/cancel` (ownership check + non-destructive status transition + frees dates), `/trips` page & `TripCard` component.
+> - **Resume command:** `git checkout feature/trips-management` (or `git checkout d4655df`)
+
 ---
 
 ## Feature 6 — Host Dashboard and Listing Management
