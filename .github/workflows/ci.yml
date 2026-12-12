@@ -48,3 +48,20 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+        env:
+          NEXT_PUBLIC_API_BASE_URL: https://airbnb-backend.adheesh.space
+
+  docker:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+      - name: Build backend image
+        run: docker build -t airbnb-backend:ci ./backend
+      - name: Build frontend image
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_API_BASE_URL=https://airbnb-backend.adheesh.space \
+            -t airbnb-frontend:ci ./frontend
