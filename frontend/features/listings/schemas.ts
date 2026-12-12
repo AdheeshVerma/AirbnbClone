@@ -77,4 +77,11 @@ export type PaginatedListings = z.infer<typeof paginatedListingsSchema>;
 export type ListingFilterParams = z.infer<typeof listingFilterParamsSchema>;
 export type ListingFormInput = z.infer<typeof listingFormInputSchema>;
 
+export const bookedDateRangeSchema = z.object({
+  check_in: z.string(),
+  check_out: z.string(),
+});
+
+export type BookedDateRange = z.infer<typeof bookedDateRangeSchema>;
+
 export const PROPERTY_TYPES = ["House", "Apartment", "Cabin", "Villa", "Loft"] as const;

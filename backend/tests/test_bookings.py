@@ -201,3 +201,42 @@ def test_cannot_cancel_another_users_booking(client: TestClient) -> None:
     )
     assert forbidden.status_code == 403
     assert forbidden.json()["error"]["code"] == "FORBIDDEN_BOOKING_ACTION"
+
+
+def test_listing_availability_returns_only_confirmed_ranges(client: TestClient) -> None:
+    listing = _first_listing(client)
+    listing_id = listing["id"]
+    start = date.today() + timedelta(days=80)
+    end = start + timedelta(days=4)
+
+    created = client.post(
+        "/api/bookings",
+        json={
+            "listing_id": listing_id,
+            "check_in": start.isoformat(),
+            "check_out": end.isoformat(),
+            "guests": 1,
+        },
+    )
+    assert created.status_code == 201
+    booking_id = created.json()["id"]
+
+    avail = client.get(f"/api/listings/{listing_id}/availability")
+    assert avail.status_code == 200
+    assert avail.json() == [
+        {"check_in": start.isoformat(), "check_out": end.isoformat()},
+    ]
+
+    # Cancel booking -> dates must disappear from availability
+    cancel_res = client.post(f"/api/bookings/{booking_id}/cancel")
+    assert cancel_res.status_code == 200
+
+    avail_after = client.get(f"/api/listings/{listing_id}/availability")
+    assert avail_after.status_code == 200
+    assert avail_after.json() == []
+
+
+def test_listing_availability_missing_listing_returns_404(client: TestClient) -> None:
+    response = client.get("/api/listings/999999/availability")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "LISTING_NOT_FOUND"

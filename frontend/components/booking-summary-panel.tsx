@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Flag, Tag, X } from "lucide-react";
 
-import type { ListingDetail } from "@/features/listings/schemas";
+import { fetchListingAvailability } from "@/features/listings/api";
+import type { BookedDateRange, ListingDetail } from "@/features/listings/schemas";
 import { formatCurrencyCents, formatShortDate } from "@/lib/format";
 
 const SERVICE_FEE_BPS = 1200;
@@ -43,12 +44,21 @@ function diffNights(checkIn: string, checkOut: string): number {
   return Math.round((end - start) / 86_400_000);
 }
 
+function isNightBooked(iso: string, ranges: BookedDateRange[]): boolean {
+  return ranges.some((range) => iso >= range.check_in && iso < range.check_out);
+}
+
+function rangeOverlapsBooked(checkIn: string, checkOut: string, ranges: BookedDateRange[]): boolean {
+  return ranges.some((range) => range.check_in < checkOut && range.check_out > checkIn);
+}
+
 function MonthGrid({
   year,
   monthIndex,
   todayIso,
   checkIn,
   checkOut,
+  bookedRanges,
   onSelectDate,
 }: {
   year: number;
@@ -56,6 +66,7 @@ function MonthGrid({
   todayIso: string;
   checkIn: string;
   checkOut: string;
+  bookedRanges: BookedDateRange[];
   onSelectDate: (iso: string) => void;
 }) {
   const monthLabel = new Intl.DateTimeFormat("en-US", {
@@ -71,6 +82,8 @@ function MonthGrid({
   for (let i = 0; i < firstDayOfWeek; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
+  const selectingCheckout = Boolean(checkIn && !checkOut);
+
   return (
     <div className="min-w-[240px] flex-1">
       <h4 className="mb-4 text-center text-sm font-semibold text-ink">{monthLabel}</h4>
@@ -84,6 +97,15 @@ function MonthGrid({
           if (day === null) return <span key={`empty-${idx}`} />;
           const iso = toIsoDate(year, monthIndex, day);
           const isPast = iso < todayIso;
+          const isBookedNight = isNightBooked(iso, bookedRanges);
+
+          // Allow adjacent check-out on another booking's check_in date if the span doesn't overlap.
+          const isValidAdjacentCheckout =
+            selectingCheckout &&
+            iso > checkIn &&
+            !rangeOverlapsBooked(checkIn, iso, bookedRanges);
+
+          const isDisabled = isPast || (isBookedNight && !isValidAdjacentCheckout);
           const isStart = iso === checkIn;
           const isEnd = iso === checkOut;
           const isInRange = Boolean(checkIn && checkOut && iso > checkIn && iso < checkOut);
@@ -92,16 +114,19 @@ function MonthGrid({
             <button
               key={iso}
               type="button"
-              disabled={isPast}
+              disabled={isDisabled}
+              title={isBookedNight && !isValidAdjacentCheckout ? "Already booked" : undefined}
               onClick={() => onSelectDate(iso)}
               className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full font-medium transition ${
-                isPast
-                  ? "cursor-not-allowed text-neutral-300"
-                  : isStart || isEnd
-                    ? "bg-ink font-semibold text-white"
-                    : isInRange
-                      ? "bg-surface-soft text-ink"
-                      : "text-ink hover:border hover:border-ink"
+                isBookedNight && !isValidAdjacentCheckout
+                  ? "cursor-not-allowed text-neutral-300 line-through"
+                  : isPast
+                    ? "cursor-not-allowed text-neutral-300"
+                    : isStart || isEnd
+                      ? "bg-ink font-semibold text-white"
+                      : isInRange
+                        ? "bg-surface-soft text-ink"
+                        : "text-ink hover:border hover:border-ink"
               }`}
             >
               {day}
@@ -118,13 +143,49 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
   const today = useMemo(() => new Date(), []);
   const todayIso = useMemo(() => getTodayIso(), []);
 
-  const [checkIn, setCheckIn] = useState(() => addDaysIso(todayIso, 3));
-  const [checkOut, setCheckOut] = useState(() => addDaysIso(todayIso, 5));
+  const [bookedRanges, setBookedRanges] = useState<BookedDateRange[]>([]);
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
   const [guests, setGuests] = useState(Math.min(1, listing.max_guests));
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarNotice, setCalendarNotice] = useState<string | null>(null);
   const [baseMonthOffset, setBaseMonthOffset] = useState(0);
 
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadAvailability() {
+      try {
+        const ranges = await fetchListingAvailability(listing.id);
+        if (!active) return;
+        setBookedRanges(ranges);
+
+        // Pre-select the first available 2-night slot starting 3 days from today
+        for (let offset = 3; offset <= 90; offset++) {
+          const candidateIn = addDaysIso(todayIso, offset);
+          const candidateOut = addDaysIso(todayIso, offset + 2);
+          if (!rangeOverlapsBooked(candidateIn, candidateOut, ranges)) {
+            setCheckIn(candidateIn);
+            setCheckOut(candidateOut);
+            return;
+          }
+        }
+        setCheckIn("");
+        setCheckOut("");
+      } catch {
+        if (!active) return;
+        setCheckIn(addDaysIso(todayIso, 3));
+        setCheckOut(addDaysIso(todayIso, 5));
+      }
+    }
+
+    void loadAvailability();
+    return () => {
+      active = false;
+    };
+  }, [listing.id, todayIso]);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -151,20 +212,44 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
   const estimatedTotal = estimatedSubtotal + listing.cleaning_fee_cents + estimatedServiceFee;
 
   const handleSelectDate = (iso: string) => {
+    setCalendarNotice(null);
+
     if (!checkIn || (checkIn && checkOut)) {
+      if (isNightBooked(iso, bookedRanges)) {
+        setCalendarNotice("That date is already booked.");
+        return;
+      }
       setCheckIn(iso);
       setCheckOut("");
-    } else if (iso <= checkIn) {
-      setCheckIn(iso);
-      setCheckOut("");
-    } else {
-      setCheckOut(iso);
+      return;
     }
+
+    if (iso <= checkIn) {
+      if (isNightBooked(iso, bookedRanges)) {
+        setCalendarNotice("That date is already booked.");
+        return;
+      }
+      setCheckIn(iso);
+      setCheckOut("");
+      return;
+    }
+
+    if (rangeOverlapsBooked(checkIn, iso, bookedRanges)) {
+      setCalendarNotice("Selected range includes already-booked dates. Please choose open dates.");
+      return;
+    }
+
+    setCheckOut(iso);
   };
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!checkIn || !checkOut || nights <= 0) {
+      setCalendarOpen(true);
+      return;
+    }
+    if (rangeOverlapsBooked(checkIn, checkOut, bookedRanges)) {
+      setCalendarNotice("Selected range includes already-booked dates. Please choose open dates.");
       setCalendarOpen(true);
       return;
     }
@@ -278,7 +363,7 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
         {calendarOpen && (
           <div className="fixed inset-x-4 top-20 z-50 mx-auto max-w-[660px] rounded-2xl border border-neutral-200 bg-white p-6 shadow-[0_12px_36px_rgba(0,0,0,0.2)] md:absolute md:inset-x-auto md:right-0 md:top-16 md:w-[660px]">
             {/* Top summary & check-in/checkout pills */}
-            <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+            <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h3 className="text-[20px] font-semibold text-ink">
                   {nights > 0 ? `${nights} ${nights === 1 ? "night" : "nights"}` : "Select dates"}
@@ -306,6 +391,7 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
                       onClick={() => {
                         setCheckIn("");
                         setCheckOut("");
+                        setCalendarNotice(null);
                       }}
                       aria-label="Clear check-in"
                       className="rounded-full p-0.5 text-ink-muted hover:bg-surface-soft hover:text-ink"
@@ -326,7 +412,10 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
                   {checkOut && (
                     <button
                       type="button"
-                      onClick={() => setCheckOut("")}
+                      onClick={() => {
+                        setCheckOut("");
+                        setCalendarNotice(null);
+                      }}
                       aria-label="Clear checkout"
                       className="rounded-full p-0.5 text-ink-muted hover:bg-surface-soft hover:text-ink"
                     >
@@ -336,6 +425,12 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
                 </div>
               </div>
             </div>
+
+            {calendarNotice && (
+              <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                {calendarNotice}
+              </p>
+            )}
 
             {/* Dual month grids */}
             <div className="relative flex flex-col gap-6 sm:flex-row sm:gap-8">
@@ -363,6 +458,7 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
                 todayIso={todayIso}
                 checkIn={checkIn}
                 checkOut={checkOut}
+                bookedRanges={bookedRanges}
                 onSelectDate={handleSelectDate}
               />
               <div className="hidden sm:block sm:flex-1">
@@ -372,30 +468,37 @@ export function BookingSummaryPanel({ listing }: BookingSummaryPanelProps) {
                   todayIso={todayIso}
                   checkIn={checkIn}
                   checkOut={checkOut}
+                  bookedRanges={bookedRanges}
                   onSelectDate={handleSelectDate}
                 />
               </div>
             </div>
 
-            {/* Footer actions */}
-            <div className="mt-5 flex items-center justify-end gap-4 border-t border-surface-border pt-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setCheckIn("");
-                  setCheckOut("");
-                }}
-                className="text-xs font-semibold text-ink underline underline-offset-2 hover:opacity-75"
-              >
-                Clear dates
-              </button>
-              <button
-                type="button"
-                onClick={() => setCalendarOpen(false)}
-                className="rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
-              >
-                Close
-              </button>
+            {/* Footer actions & legend */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-4">
+              <p className="text-[11px] text-ink-muted">
+                <span className="line-through">Strikethrough</span> dates are already booked
+              </p>
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCheckIn("");
+                    setCheckOut("");
+                    setCalendarNotice(null);
+                  }}
+                  className="text-xs font-semibold text-ink underline underline-offset-2 hover:opacity-75"
+                >
+                  Clear dates
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCalendarOpen(false)}
+                  className="rounded-lg bg-ink px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         )}

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -75,3 +75,8 @@ class ListingDetail(ListingSummary):
     created_at: datetime
     updated_at: datetime
     host: UserPublic
+
+
+class BookedDateRange(BaseModel):
+    check_in: date
+    check_out: date

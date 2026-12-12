@@ -3,11 +3,13 @@ import { z } from "zod";
 import { apiRequest } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import {
+  bookedDateRangeSchema,
   listingDetailSchema,
   listingFilterParamsSchema,
   listingFormInputSchema,
   listingSummarySchema,
   paginatedListingsSchema,
+  type BookedDateRange,
   type ListingDetail,
   type ListingFilterParams,
   type ListingFormInput,
@@ -54,6 +56,22 @@ export async function fetchListingById(listingId: number): Promise<ListingDetail
   return apiRequest({
     path: `/api/listings/${listingId}`,
     outputSchema: listingDetailSchema,
+  });
+}
+
+export async function fetchListingAvailability(listingId: number): Promise<BookedDateRange[]> {
+  if (!Number.isInteger(listingId) || listingId <= 0) {
+    throw new ApiError({
+      code: "VALIDATION_ERROR",
+      message: "Invalid listing ID.",
+      status: null,
+      kind: "validation",
+    });
+  }
+
+  return apiRequest({
+    path: `/api/listings/${listingId}/availability`,
+    outputSchema: z.array(bookedDateRangeSchema),
   });
 }
 

@@ -421,6 +421,19 @@ This allows one booking to end on the same date another booking begins.
 
 ---
 
+## Feature 11 — Block Already-Booked Dates in Reservation Calendar
+
+**Branch:** `feature/block-booked-dates`
+
+> **CHECKPOINT 11 — COMPLETED (`feature/block-booked-dates`)**
+> - **Status:** Completed & verified
+> - **Branch:** `feature/block-booked-dates`
+> - **Checks passed:** `pytest` (34 passed), `ruff check`, `ruff format --check` (51 files), `mypy` (0 issues), `tsc --noEmit`, `eslint` (0 errors, 11 warnings)
+> - **Key artifacts:** `GET /api/listings/{id}/availability` returning confirmed `[check_in, check_out)` ranges, `BookedDateRange` schema, `fetchListingAvailability` API client function, disabled strikethrough booked dates in `BookingSummaryPanel` calendar popover, overlap-span guard, adjacent checkout/check-in support, and auto-selection of the first available 2-night range.
+> - **Resume command:** `git checkout feature/block-booked-dates`
+
+---
+
 ## Time Budget
 
 | Feature | Estimate |
