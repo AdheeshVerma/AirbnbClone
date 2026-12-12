@@ -1,0 +1,53 @@
+from typing import Annotated
+
+from fastapi import Depends, Header
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings, get_settings
+from app.core.errors import ValidationError
+from app.db.session import get_db
+from app.models.user import User
+from app.repositories.user_repository import UserRepository
+from app.services.user_service import UserService
+
+DbSession = Annotated[Session, Depends(get_db)]
+AppSettings = Annotated[Settings, Depends(get_settings)]
+
+
+def get_user_repository(db: DbSession) -> UserRepository:
+    return UserRepository(db)
+
+
+def get_user_service(
+    user_repo: Annotated[UserRepository, Depends(get_user_repository)],
+) -> UserService:
+    return UserService(user_repo)
+
+
+def get_current_user(
+    user_service: Annotated[UserService, Depends(get_user_service)],
+    settings: AppSettings,
+    x_user_id: Annotated[str | None, Header(alias="X-User-Id")] = None,
+) -> User:
+    """Resolve the mock authenticated user via optional X-User-Id header."""
+    parsed_id: int | None = None
+    if x_user_id is not None and x_user_id.strip() != "":
+        try:
+            parsed_id = int(x_user_id)
+        except ValueError as exc:
+            raise ValidationError(
+                "X-User-Id header must be a positive integer.",
+                code="INVALID_USER_HEADER",
+            ) from exc
+        if parsed_id <= 0:
+            raise ValidationError(
+                "X-User-Id header must be a positive integer.",
+                code="INVALID_USER_HEADER",
+            )
+    return user_service.resolve_current_user(
+        user_id=parsed_id,
+        default_email=settings.default_user_email,
+    )
+
+
+CurrentUser = Annotated[User, Depends(get_current_user)]
