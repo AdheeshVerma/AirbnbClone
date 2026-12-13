@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { CalendarDays, MessageSquare, Pencil, Plus, Trash2, Users } from "lucide-react";
 
 import { ListingForm } from "@/components/listing-form";
+import { ReservationChatModal } from "@/components/reservation-chat-modal";
 import { fetchHostBookings } from "@/features/bookings/api";
 import type { BookingDetail } from "@/features/bookings/schemas";
 import {
@@ -32,6 +33,7 @@ export default function HostDashboardPage() {
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [editingListing, setEditingListing] = useState<ListingDetail | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [chatBooking, setChatBooking] = useState<BookingDetail | null>(null);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -299,23 +301,42 @@ export default function HostDashboardPage() {
                   </span>
                 </div>
               </div>
-              <div className="text-right">
-                <span
-                  className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                    booking.status === "confirmed"
-                      ? "bg-emerald-50 text-emerald-700"
-                      : "bg-neutral-100 text-neutral-600"
-                  }`}
+              <div className="flex flex-col items-end gap-2">
+                <div className="text-right">
+                  <span
+                    className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                      booking.status === "confirmed"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-neutral-100 text-neutral-600"
+                    }`}
+                  >
+                    {booking.status}
+                  </span>
+                  <p className="mt-1 text-sm font-bold text-ink">
+                    {formatCurrencyCents(booking.total_price_cents)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setChatBooking(booking)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-surface-border px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-surface-soft"
                 >
-                  {booking.status}
-                </span>
-                <p className="mt-1 text-sm font-bold text-ink">
-                  {formatCurrencyCents(booking.total_price_cents)}
-                </p>
+                  <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                  Message guest
+                </button>
               </div>
             </div>
           ))}
         </div>
+      )}
+
+      {chatBooking && (
+        <ReservationChatModal
+          booking={chatBooking}
+          viewerRole="host"
+          viewerName={currentUser?.name ?? "Host"}
+          onClose={() => setChatBooking(null)}
+        />
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, MapPin, Users } from "lucide-react";
+import { CalendarDays, MapPin, MessageSquare, Users } from "lucide-react";
 
 import type { BookingDetail } from "@/features/bookings/schemas";
 import { formatCurrencyCents, formatShortDate } from "@/lib/format";
@@ -7,10 +7,11 @@ import { formatCurrencyCents, formatShortDate } from "@/lib/format";
 interface TripCardProps {
   booking: BookingDetail;
   onCancel?: (bookingId: number) => void;
+  onMessage?: (booking: BookingDetail) => void;
   cancelling?: boolean;
 }
 
-export function TripCard({ booking, onCancel, cancelling = false }: TripCardProps) {
+export function TripCard({ booking, onCancel, onMessage, cancelling = false }: TripCardProps) {
   const isConfirmed = booking.status === "confirmed";
 
   return (
@@ -74,16 +75,28 @@ export function TripCard({ booking, onCancel, cancelling = false }: TripCardProp
             <span className="ml-2 text-xs text-ink-muted">Ref #ST-{booking.id}</span>
           </div>
 
-          {isConfirmed && onCancel && (
-            <button
-              type="button"
-              disabled={cancelling}
-              onClick={() => onCancel(booking.id)}
-              className="rounded-xl border border-red-200 px-3.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {cancelling ? "Cancelling..." : "Cancel booking"}
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {onMessage && (
+              <button
+                type="button"
+                onClick={() => onMessage(booking)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-surface-border px-3.5 py-1.5 text-xs font-semibold text-ink transition hover:bg-surface-soft"
+              >
+                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                Message host
+              </button>
+            )}
+            {isConfirmed && onCancel && (
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={() => onCancel(booking.id)}
+                className="rounded-xl border border-red-200 px-3.5 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {cancelling ? "Cancelling..." : "Cancel booking"}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </article>

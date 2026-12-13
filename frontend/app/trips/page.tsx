@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 
+import { ReservationChatModal } from "@/components/reservation-chat-modal";
 import { TripCard } from "@/components/trip-card";
 import { cancelBooking, fetchMyBookings } from "@/features/bookings/api";
 import type { BookingDetail } from "@/features/bookings/schemas";
@@ -17,6 +18,7 @@ export default function TripsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [chatBooking, setChatBooking] = useState<BookingDetail | null>(null);
 
   const loadBookings = useCallback(async () => {
     setLoading(true);
@@ -114,10 +116,20 @@ export default function TripsPage() {
               key={booking.id}
               booking={booking}
               onCancel={handleCancel}
+              onMessage={setChatBooking}
               cancelling={cancellingId === booking.id}
             />
           ))}
         </div>
+      )}
+
+      {chatBooking && (
+        <ReservationChatModal
+          booking={chatBooking}
+          viewerRole="guest"
+          viewerName={currentUser?.name ?? "Guest"}
+          onClose={() => setChatBooking(null)}
+        />
       )}
     </div>
   );
