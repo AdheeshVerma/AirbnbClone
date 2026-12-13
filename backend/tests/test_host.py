@@ -109,3 +109,29 @@ def test_host_sees_bookings_on_own_listings(client: TestClient) -> None:
     )
     assert host_bookings.status_code == 200
     assert any(b["id"] == booked.json()["id"] for b in host_bookings.json())
+
+
+def test_guest_cannot_create_listing_returns_403(client: TestClient) -> None:
+    guest_id = _user_id_by_email(client, "guest@example.com")
+    res = client.post(
+        "/api/listings",
+        headers={"X-User-Id": str(guest_id)},
+        json={
+            "title": "Unauthorized Guest Loft",
+            "description": "A guest should not be able to publish a listing.",
+            "location": "Austin, Texas",
+            "city": "Austin",
+            "country": "United States",
+            "property_type": "Loft",
+            "price_per_night_cents": 15000,
+            "cleaning_fee_cents": 3000,
+            "max_guests": 2,
+            "bedrooms": 1,
+            "beds": 1,
+            "bathrooms": 1.0,
+            "image_url": "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1000&q=80",
+            "amenities": ["Wifi"],
+        },
+    )
+    assert res.status_code == 403
+    assert res.json()["error"]["code"] == "HOST_ROLE_REQUIRED"

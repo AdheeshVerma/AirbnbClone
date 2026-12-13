@@ -5,8 +5,6 @@ from app.repositories.notification_repository import NotificationRepository
 
 
 class NotificationService:
-    """Use cases for creating, reading, and acknowledging user notifications."""
-
     def __init__(self, notification_repository: NotificationRepository) -> None:
         self._notifications = notification_repository
 
@@ -43,12 +41,13 @@ class NotificationService:
         message: str,
         link_url: str | None = None,
     ) -> Notification:
-        notification = Notification(
-            user_id=user_id,
-            kind=kind,
-            title=title,
-            message=message,
-            link_url=link_url,
-            is_read=False,
+        return self._notifications.create(
+            Notification(
+                user_id=user_id,
+                kind=kind,
+                title=title,
+                message=message,
+                link_url=link_url,
+                is_read=False,
+            )
         )
-        return self._notifications.create(notification)

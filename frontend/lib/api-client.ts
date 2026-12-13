@@ -19,7 +19,7 @@ export interface ApiRequestOptions<TInput = unknown, TOutput = unknown> {
   path: string;
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   query?: Record<string, string | number | boolean | undefined | null>;
-  body?: TInput;
+  body?: TInput | FormData;
   inputSchema?: z.ZodType<TInput>;
   outputSchema: z.ZodType<TOutput>;
   userId?: number | null;
@@ -48,43 +48,27 @@ async function parseErrorResponse(response: Response): Promise<ApiError> {
   } catch {
     rawBody = null;
   }
-
   const parsed = apiErrorPayloadSchema.safeParse(rawBody);
-  if (parsed.success) {
-    return new ApiError({
-      code: parsed.data.error.code,
-      message: parsed.data.error.message,
-      status: response.status,
-      kind: "http",
-    });
-  }
-
   return new ApiError({
-    code: `HTTP_${response.status}`,
-    message: response.statusText || "Request failed.",
+    code: parsed.success ? parsed.data.error.code : `HTTP_${response.status}`,
+    message: parsed.success ? parsed.data.error.message : response.statusText || "Request failed.",
     status: response.status,
     kind: "http",
   });
 }
 
-/**
- * Centralized 3-layer HTTP client:
- * 1. Validate request payload with Zod inputSchema (when provided)
- * 2. Execute fetch with normalized headers and timeout
- * 3. Validate response payload with Zod outputSchema and normalize errors
- */
 export async function apiRequest<TInput = unknown, TOutput = unknown>(
   options: ApiRequestOptions<TInput, TOutput>,
 ): Promise<TOutput> {
-  let validatedBody: TInput | undefined = options.body;
+  const isFormData = options.body instanceof FormData;
+  let validatedBody: TInput | FormData | undefined = options.body;
 
-  if (options.inputSchema && options.body !== undefined) {
+  if (!isFormData && options.inputSchema && options.body !== undefined) {
     const parsedInput = options.inputSchema.safeParse(options.body);
     if (!parsedInput.success) {
-      const firstIssue = parsedInput.error.issues[0];
       throw new ApiError({
         code: "VALIDATION_ERROR",
-        message: firstIssue?.message ?? "Invalid request input.",
+        message: parsedInput.error.issues[0]?.message ?? "Invalid request input.",
         status: null,
         kind: "validation",
       });
@@ -92,11 +76,8 @@ export async function apiRequest<TInput = unknown, TOutput = unknown>(
     validatedBody = parsedInput.data;
   }
 
-  const headers: Record<string, string> = {
-    Accept: "application/json",
-  };
-
-  if (validatedBody !== undefined) {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (validatedBody !== undefined && !isFormData) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -113,7 +94,12 @@ export async function apiRequest<TInput = unknown, TOutput = unknown>(
     response = await fetch(buildUrl(options.path, options.query), {
       method: options.method ?? "GET",
       headers,
-      body: validatedBody !== undefined ? JSON.stringify(validatedBody) : undefined,
+      body:
+        validatedBody === undefined
+          ? undefined
+          : isFormData
+            ? (validatedBody as FormData)
+            : JSON.stringify(validatedBody),
       signal: controller.signal,
       cache: "no-store",
     });
@@ -167,9 +153,6 @@ export async function apiRequest<TInput = unknown, TOutput = unknown>(
 
   const parsedOutput = options.outputSchema.safeParse(rawData);
   if (!parsedOutput.success) {
-    if (process.env.NODE_ENV === "development") {
-      console.error("API contract mismatch:", options.path, parsedOutput.error.flatten());
-    }
     throw new ApiError({
       code: "CONTRACT_ERROR",
       message: "The server returned data in an unexpected format.",
@@ -177,6 +160,5 @@ export async function apiRequest<TInput = unknown, TOutput = unknown>(
       kind: "contract",
     });
   }
-
   return parsedOutput.data;
 }
