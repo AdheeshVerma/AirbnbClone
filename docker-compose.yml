@@ -7,21 +7,14 @@ services:
     ports:
       - "8000:8000"
     env_file:
-      - path: ./backend/.env
-        required: false
+      - ./backend/.env
     environment:
       DATABASE_URL: sqlite:////data/airbnb.db
-      CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:3000","http://127.0.0.1:3000","https://airbnb.adheesh.space","http://airbnb.adheesh.space"]}'
+      CORS_ORIGINS: '["http://localhost:3000","https://airbnb.adheesh.space","http://127.0.0.1:3000"]'
     volumes:
       - backend_data:/data
     healthcheck:
-      test:
-        [
-          "CMD",
-          "python",
-          "-c",
-          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')",
-        ]
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')" ]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -33,12 +26,12 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-https://airbnb-backend.adheesh.space}
+        NEXT_PUBLIC_API_BASE_URL: https://airbnb-backend.adheesh.space
     container_name: airbnb-frontend
     ports:
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-https://airbnb-backend.adheesh.space}
+      NEXT_PUBLIC_API_BASE_URL: https://airbnb-backend.adheesh.space
     depends_on:
       backend:
         condition: service_healthy
