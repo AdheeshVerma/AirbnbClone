@@ -15,10 +15,10 @@ export function TripCard({ booking, onCancel, onMessage, cancelling = false }: T
   const isConfirmed = booking.status === "confirmed";
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-surface-border bg-white shadow-sm sm:h-40 sm:flex-row">
+    <article className="flex flex-col overflow-hidden rounded-2xl border border-surface-border bg-white shadow-sm sm:min-h-48 sm:flex-row">
       <Link
         href={`/listing/${booking.listing.id}`}
-        className="h-44 w-full shrink-0 overflow-hidden bg-surface-soft sm:h-full sm:w-64"
+        className="h-44 w-full shrink-0 overflow-hidden bg-surface-soft sm:h-auto sm:w-64 sm:self-stretch"
       >
         <img
           src={booking.listing.image_url}
