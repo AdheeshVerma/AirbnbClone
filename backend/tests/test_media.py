@@ -4,14 +4,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.adapters.s3_storage import S3StorageAdapter
 from app.api.deps import get_object_storage
+from app.core.config import Settings
 from app.db.session import get_db
 from app.main import create_app
 
 
 class FakeStorageAdapter:
-    """In-memory fake ObjectStorageAdapter for deterministic unit tests."""
-
     def __init__(self) -> None:
         self.uploaded: dict[str, tuple[bytes, str]] = {}
 
@@ -48,6 +48,10 @@ class FakeStorageAdapter:
         )
 
 
+def _user_id_by_email(client: TestClient, email: str) -> int:
+    return int(next(u["id"] for u in client.get("/api/users").json() if u["email"] == email))
+
+
 @pytest.fixture()
 def fake_storage() -> FakeStorageAdapter:
     return FakeStorageAdapter()
@@ -71,20 +75,31 @@ def test_upload_image_and_sign_listing_gallery(
     s3_client: TestClient,
     fake_storage: FakeStorageAdapter,
 ) -> None:
+    host_id = _user_id_by_email(s3_client, "clara.host@example.com")
+    guest_id = _user_id_by_email(s3_client, "guest@example.com")
+
     upload_res = s3_client.post(
         "/api/media/upload",
+        headers={"X-User-Id": str(host_id)},
         files={"file": ("living-room.png", b"\x89PNG\r\n\x1a\nfakebytes", "image/png")},
     )
     assert upload_res.status_code == 201
     uploaded = upload_res.json()
-    assert uploaded["object_key"].startswith("listings/")
+    assert uploaded["object_key"].startswith(f"listings/{host_id}/")
     assert uploaded["storage_ref"].startswith("s3://listings/")
     assert "X-Amz-Expires=300" in uploaded["url"]
     assert uploaded["object_key"] in fake_storage.uploaded
 
-    # Create listing referencing the private s3:// object key
+    forbidden = s3_client.get(
+        f"/api/media/presign-get?key={uploaded['object_key']}",
+        headers={"X-User-Id": str(guest_id)},
+    )
+    assert forbidden.status_code == 403
+    assert forbidden.json()["error"]["code"] == "FORBIDDEN_MEDIA_ACCESS"
+
     created = s3_client.post(
         "/api/listings",
+        headers={"X-User-Id": str(host_id)},
         json={
             "title": "S3 Gallery Villa",
             "description": "Private S3 gallery test listing with signed URLs.",
@@ -108,6 +123,12 @@ def test_upload_image_and_sign_listing_gallery(
     assert detail["image_url"].startswith("https://example-bucket.s3.amazonaws.com/listings/")
     assert "X-Amz-Expires=300" in detail["image_urls"][0]
 
+    allowed = s3_client.get(
+        f"/api/media/presign-get?key={uploaded['object_key']}",
+        headers={"X-User-Id": str(guest_id)},
+    )
+    assert allowed.status_code == 200
+
 
 def test_presign_upload_and_get_reject_invalid_key(s3_client: TestClient) -> None:
     res = s3_client.post(
@@ -115,9 +136,8 @@ def test_presign_upload_and_get_reject_invalid_key(s3_client: TestClient) -> Non
         json={"filename": "kitchen.jpg", "content_type": "image/jpeg"},
     )
     assert res.status_code == 200
-    data = res.json()
-    assert data["expires_in"] == 300
-    assert "upload=1" in data["upload_url"]
+    assert res.json()["expires_in"] == 300
+    assert "upload=1" in res.json()["upload_url"]
 
     bad_key = s3_client.get("/api/media/presign-get?key=../../etc/passwd")
     assert bad_key.status_code == 422
@@ -134,9 +154,6 @@ def test_upload_rejects_unsupported_mime_type(s3_client: TestClient) -> None:
 
 
 def test_unconfigured_s3_returns_503(seeded_db: Session) -> None:
-    from app.adapters.s3_storage import S3StorageAdapter
-    from app.core.config import Settings
-
     app = create_app()
 
     def _override_db() -> Generator[Session]:

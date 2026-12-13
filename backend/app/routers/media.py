@@ -20,12 +20,11 @@ async def upload_listing_image(
     media_service: Annotated[MediaService, Depends(get_media_service)],
     file: Annotated[UploadFile, File(...)],
 ) -> UploadImageResponse:
-    data = await file.read()
     object_key, storage_ref, url, expires_in = media_service.upload_image(
         owner=current_user,
         filename=file.filename or "image.jpg",
         content_type=file.content_type or "application/octet-stream",
-        data=data,
+        data=await file.read(),
     )
     return UploadImageResponse(
         object_key=object_key,
@@ -60,7 +59,8 @@ def presign_upload(
 @router.get("/presign-get", response_model=PresignGetResponse)
 def presign_get(
     key: Annotated[str, Query(min_length=1, max_length=500)],
+    current_user: CurrentUser,
     media_service: Annotated[MediaService, Depends(get_media_service)],
 ) -> PresignGetResponse:
-    object_key, url, expires_in = media_service.create_presigned_get(key)
+    object_key, url, expires_in = media_service.create_presigned_get(key, actor=current_user)
     return PresignGetResponse(object_key=object_key, url=url, expires_in=expires_in)

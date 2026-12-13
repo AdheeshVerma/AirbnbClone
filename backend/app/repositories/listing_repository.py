@@ -77,7 +77,13 @@ class ListingRepository:
         return listing
 
     def update(self, listing: Listing) -> Listing:
-        self._db.add(listing)
-        self._db.commit()
-        self._db.refresh(listing)
-        return listing
+        return self.create(listing)
+
+    def has_active_listing_with_image(self, storage_ref: str) -> bool:
+        stmt = select(Listing.id, Listing.image_url, Listing.image_urls).where(
+            Listing.is_active.is_(True)
+        )
+        for _listing_id, cover, gallery in self._db.execute(stmt).all():
+            if cover == storage_ref or (gallery and storage_ref in gallery):
+                return True
+        return False

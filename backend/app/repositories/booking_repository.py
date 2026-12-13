@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.booking import Booking, BookingStatus
@@ -8,10 +8,14 @@ from app.models.listing import Listing
 
 
 class BookingRepository:
-    """SQLAlchemy data access for Booking entities."""
-
     def __init__(self, db: Session) -> None:
         self._db = db
+
+    def begin_immediate(self) -> None:
+        bind = self._db.get_bind()
+        if bind.dialect.name == "sqlite":
+            self._db.rollback()
+            self._db.execute(text("BEGIN IMMEDIATE"))
 
     def get_by_id(self, booking_id: int) -> Booking | None:
         stmt = (
@@ -28,7 +32,6 @@ class BookingRepository:
         check_in: date,
         check_out: date,
     ) -> bool:
-        """Check if any confirmed booking overlaps [check_in, check_out)."""
         stmt = (
             select(Booking.id)
             .where(
@@ -63,7 +66,6 @@ class BookingRepository:
     def list_confirmed_date_ranges(
         self, *, listing_id: int, from_date: date
     ) -> list[tuple[date, date]]:
-        """Return confirmed [check_in, check_out) ranges ending after from_date."""
         stmt = (
             select(Booking.check_in, Booking.check_out)
             .where(
@@ -73,21 +75,15 @@ class BookingRepository:
             )
             .order_by(Booking.check_in.asc())
         )
-        rows = self._db.execute(stmt).all()
-        return [(row[0], row[1]) for row in rows]
+        return [(row[0], row[1]) for row in self._db.execute(stmt).all()]
 
     def create(self, booking: Booking) -> Booking:
         self._db.add(booking)
-        self._db.flush()
         self._db.commit()
-        loaded = self.get_by_id(booking.id)
-        return loaded if loaded is not None else booking
+        return self.get_by_id(booking.id) or booking
 
     def save(self, booking: Booking) -> Booking:
-        self._db.add(booking)
-        self._db.commit()
-        loaded = self.get_by_id(booking.id)
-        return loaded if loaded is not None else booking
+        return self.create(booking)
 
     def rollback(self) -> None:
         self._db.rollback()

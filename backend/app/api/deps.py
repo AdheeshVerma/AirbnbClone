@@ -103,8 +103,9 @@ def get_object_storage(settings: AppSettings) -> ObjectStorageAdapter:
 
 def get_media_service(
     storage: Annotated[ObjectStorageAdapter, Depends(get_object_storage)],
+    listing_repo: Annotated[ListingRepository, Depends(get_listing_repository)],
 ) -> MediaService:
-    return MediaService(storage)
+    return MediaService(storage, listing_repo)
 
 
 def get_review_service(
@@ -112,11 +113,7 @@ def get_review_service(
     listing_repo: Annotated[ListingRepository, Depends(get_listing_repository)],
     notification_service: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> ReviewService:
-    return ReviewService(
-        review_repo,
-        listing_repo,
-        notification_service=notification_service,
-    )
+    return ReviewService(review_repo, listing_repo, notification_service=notification_service)
 
 
 def get_current_user(
@@ -124,9 +121,8 @@ def get_current_user(
     settings: AppSettings,
     x_user_id: Annotated[str | None, Header(alias="X-User-Id")] = None,
 ) -> User:
-    """Resolve the mock authenticated user via optional X-User-Id header."""
     parsed_id: int | None = None
-    if x_user_id is not None and x_user_id.strip() != "":
+    if x_user_id and x_user_id.strip():
         try:
             parsed_id = int(x_user_id)
         except ValueError as exc:

@@ -7,8 +7,6 @@ from app.repositories.wishlist_repository import WishlistRepository
 
 
 class WishlistService:
-    """Use cases for managing a user's saved wishlist stays."""
-
     def __init__(
         self,
         wishlist_repository: WishlistRepository,
@@ -24,17 +22,14 @@ class WishlistService:
         return self._wishlists.list_listing_ids_by_user(user.id)
 
     def add_listing(self, listing_id: int, user: User) -> WishlistItem:
-        listing = self._listings.get_by_id(listing_id)
-        if listing is None:
+        if self._listings.get_by_id(listing_id) is None:
             raise NotFoundError("Listing not found.", code="LISTING_NOT_FOUND")
         existing = self._wishlists.get_by_user_and_listing(user.id, listing_id)
         if existing is not None:
             return existing
-        item = WishlistItem(user_id=user.id, listing_id=listing_id)
-        return self._wishlists.create(item)
+        return self._wishlists.create(WishlistItem(user_id=user.id, listing_id=listing_id))
 
     def remove_listing(self, listing_id: int, user: User) -> None:
         existing = self._wishlists.get_by_user_and_listing(user.id, listing_id)
-        if existing is None:
-            return
-        self._wishlists.delete(existing)
+        if existing is not None:
+            self._wishlists.delete(existing)
