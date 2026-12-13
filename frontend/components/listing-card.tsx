@@ -31,7 +31,7 @@ export function ListingCard({ listing, onWishlistChange }: ListingCardProps) {
         aria-label={
           liked ? `Remove ${listing.title} from wishlist` : `Save ${listing.title} to wishlist`
         }
-        className="absolute right-2.5 top-2.5 z-10 rounded-full p-0.5 transition hover:scale-110"
+        className="absolute right-2.5 top-2.5 z-10 rounded-full p-0.5 transition-transform duration-150 hover:scale-110 active:scale-90"
       >
         <Heart
           className={`h-5 w-5 drop-shadow ${

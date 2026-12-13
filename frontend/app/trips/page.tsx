@@ -76,9 +76,28 @@ export default function TripsPage() {
       )}
 
       {loading || userLoading ? (
-        <div className="space-y-4">
-          {Array.from({ length: 2 }).map((_, idx) => (
-            <div key={idx} className="h-44 animate-pulse rounded-2xl bg-surface-soft" />
+        <div className="space-y-4" role="status" aria-label="Loading trips">
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="flex flex-col overflow-hidden rounded-2xl border border-surface-border sm:min-h-48 sm:flex-row"
+            >
+              <div className="skeleton h-44 w-full shrink-0 sm:h-auto sm:w-64 sm:self-stretch" />
+              <div className="flex flex-1 flex-col justify-between p-5">
+                <div className="space-y-2.5">
+                  <div className="skeleton h-5 w-1/3 rounded" />
+                  <div className="skeleton h-3.5 w-1/4 rounded" />
+                  <div className="skeleton h-3.5 w-1/2 rounded" />
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-surface-border pt-4">
+                  <div className="skeleton h-4 w-28 rounded" />
+                  <div className="flex gap-2">
+                    <div className="skeleton h-8 w-28 rounded-xl" />
+                    <div className="skeleton h-8 w-28 rounded-xl" />
+                  </div>
+                </div>
+              </div>
+            </div>
           ))}
         </div>
       ) : !isAuthenticated ? (
@@ -110,7 +129,7 @@ export default function TripsPage() {
           </Link>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="animate-fade-in-up space-y-4">
           {bookings.map((booking) => (
             <TripCard
               key={booking.id}

@@ -201,9 +201,25 @@ export default function HostDashboardPage() {
           </button>
         </div>
       ) : loading || userLoading ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {Array.from({ length: 2 }).map((_, idx) => (
-            <div key={idx} className="h-36 animate-pulse rounded-2xl bg-surface-soft" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2" role="status" aria-label="Loading host dashboard">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="flex flex-col overflow-hidden rounded-2xl border border-surface-border sm:h-36 sm:flex-row"
+            >
+              <div className="skeleton h-44 w-full shrink-0 sm:h-full sm:w-48" />
+              <div className="flex flex-1 flex-col justify-between p-4">
+                <div className="space-y-2">
+                  <div className="skeleton h-4 w-2/3 rounded" />
+                  <div className="skeleton h-3 w-1/2 rounded" />
+                  <div className="skeleton h-3.5 w-1/3 rounded" />
+                </div>
+                <div className="flex gap-2">
+                  <div className="skeleton h-7 w-16 rounded-lg" />
+                  <div className="skeleton h-7 w-20 rounded-lg" />
+                </div>
+              </div>
+            </div>
           ))}
         </div>
       ) : tab === "listings" ? (
@@ -215,7 +231,7 @@ export default function HostDashboardPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="animate-fade-in-up grid grid-cols-1 gap-4 md:grid-cols-2">
             {listings.map((listing) => (
               <article
                 key={listing.id}

@@ -156,13 +156,13 @@ function ExploreContent() {
       />
 
       {loading ? (
-        <div className="space-y-8">
+        <div className="space-y-8" role="status" aria-label="Loading stays">
           <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
             {Array.from({ length: 14 }).map((_, idx) => (
-              <div key={idx} className="animate-pulse space-y-2">
-                <div className="aspect-square rounded-xl bg-surface-soft" />
-                <div className="h-3.5 w-3/4 rounded bg-surface-soft" />
-                <div className="h-3 w-1/2 rounded bg-surface-soft" />
+              <div key={idx} className="space-y-2">
+                <div className="skeleton aspect-square rounded-xl" />
+                <div className="skeleton h-3.5 w-3/4 rounded" />
+                <div className="skeleton h-3 w-1/2 rounded" />
               </div>
             ))}
           </div>
@@ -193,7 +193,7 @@ function ExploreContent() {
           </button>
         </div>
       ) : data ? (
-        <div className="space-y-9">
+        <div className="animate-fade-in-up space-y-9">
           {!hasActiveFilter ? (
             <>
               <ListingSectionRow
@@ -254,7 +254,17 @@ function ExploreContent() {
 export default function HomePage() {
   return (
     <Suspense
-      fallback={<div className="py-12 text-center text-sm text-ink-muted">Loading stays...</div>}
+      fallback={
+        <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 py-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
+          {Array.from({ length: 14 }).map((_, idx) => (
+            <div key={idx} className="space-y-2">
+              <div className="skeleton aspect-square rounded-xl" />
+              <div className="skeleton h-3.5 w-3/4 rounded" />
+              <div className="skeleton h-3 w-1/2 rounded" />
+            </div>
+          ))}
+        </div>
+      }
     >
       <ExploreContent />
     </Suspense>

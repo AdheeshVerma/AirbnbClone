@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Info, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Eye, EyeOff, Info, Loader2, X } from "lucide-react";
 
 import { getUserFacingErrorMessage } from "@/lib/api-error";
 import { useToast } from "@/lib/toast-context";
@@ -32,6 +33,7 @@ function BeloLogo() {
 }
 
 export function AuthModal() {
+  const router = useRouter();
   const { isAuthModalOpen, authModalMode, authModalRole, closeAuthModal, loginUser } =
     useCurrentUser();
   const toast = useToast();
@@ -87,6 +89,9 @@ export function AuthModal() {
         expected_role: role,
       });
       toast.success(`Welcome back, ${user.name}!`);
+      if (user.role === "host") {
+        router.push("/host");
+      }
     } catch (err) {
       setError(getUserFacingErrorMessage(err));
     } finally {
@@ -98,7 +103,7 @@ export function AuthModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+      className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
@@ -106,7 +111,7 @@ export function AuthModal() {
         if (e.target === e.currentTarget) closeAuthModal();
       }}
     >
-      <div className="relative w-full max-w-[440px] overflow-hidden rounded-3xl bg-white p-7 shadow-2xl">
+      <div className="animate-modal-pop relative w-full max-w-[440px] overflow-hidden rounded-3xl bg-white p-7 shadow-2xl">
         <button
           type="button"
           onClick={closeAuthModal}
@@ -219,8 +224,9 @@ export function AuthModal() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] px-4 py-3 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#E61E4D] via-[#E31C5F] to-[#D70466] px-4 py-3 text-sm font-semibold text-white transition hover:opacity-95 active:scale-[0.99] disabled:opacity-60"
             >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {submitting ? "Logging in..." : "Continue"}
             </button>
 
