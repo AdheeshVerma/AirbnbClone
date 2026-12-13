@@ -125,7 +125,7 @@ export function ReservationChatModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+      className="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-label={headerTitle}
@@ -133,7 +133,7 @@ export function ReservationChatModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-[560px] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-surface-border bg-white shadow-2xl">
+      <div className="animate-modal-pop flex h-[560px] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-surface-border bg-white shadow-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-surface-border px-5 py-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <img

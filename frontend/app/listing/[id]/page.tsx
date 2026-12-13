@@ -94,14 +94,25 @@ export default function ListingDetailsPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-[1120px] animate-pulse space-y-6">
-        <div className="h-8 w-1/3 rounded bg-surface-soft" />
+      <div
+        className="mx-auto max-w-[1120px] space-y-6 py-4"
+        role="status"
+        aria-label="Loading listing"
+      >
+        <div className="skeleton h-8 w-1/3 rounded-lg" />
         <div className="grid h-80 grid-cols-1 gap-2 md:grid-cols-4">
-          <div className="rounded-xl bg-surface-soft md:col-span-2" />
-          <div className="hidden rounded-xl bg-surface-soft md:block" />
-          <div className="hidden rounded-xl bg-surface-soft md:block" />
+          <div className="skeleton rounded-xl md:col-span-2" />
+          <div className="skeleton hidden rounded-xl md:block" />
+          <div className="skeleton hidden rounded-xl md:block" />
         </div>
-        <div className="h-40 rounded-xl bg-surface-soft" />
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+          <div className="space-y-3 md:col-span-2">
+            <div className="skeleton h-6 w-1/2 rounded" />
+            <div className="skeleton h-4 w-3/4 rounded" />
+            <div className="skeleton h-28 w-full rounded-xl" />
+          </div>
+          <div className="skeleton h-56 rounded-2xl" />
+        </div>
       </div>
     );
   }
