@@ -25,6 +25,7 @@ export interface FilterFormValues {
   propertyType: string;
   checkIn?: string;
   checkOut?: string;
+  nearby?: boolean;
 }
 
 interface SearchFiltersProps {
@@ -236,6 +237,7 @@ function GuestStepperRow({
 export function SearchFilters({ initialValues, onApply, onReset }: SearchFiltersProps) {
   const initialGuestsNum = Number(initialValues.guests) || 0;
   const [location, setLocation] = useState(initialValues.location);
+  const [nearby, setNearby] = useState(Boolean(initialValues.nearby));
   const [checkIn, setCheckIn] = useState(initialValues.checkIn ?? "");
   const [checkOut, setCheckOut] = useState(initialValues.checkOut ?? "");
   const [minPrice, setMinPrice] = useState(initialValues.minPrice);
@@ -308,11 +310,29 @@ export function SearchFilters({ initialValues, onApply, onReset }: SearchFilters
       propertyType,
       checkIn,
       checkOut,
+      nearby: location.trim() ? false : nearby,
+    });
+  };
+
+  const handleNearMe = () => {
+    setLocation("");
+    setNearby(true);
+    setActivePopover(null);
+    onApply({
+      location: "",
+      minPrice,
+      maxPrice,
+      guests: totalGuests > 0 ? String(totalGuests) : "",
+      propertyType,
+      checkIn,
+      checkOut,
+      nearby: true,
     });
   };
 
   const handleReset = () => {
     setLocation("");
+    setNearby(false);
     setCheckIn("");
     setCheckOut("");
     setMinPrice("");
@@ -372,9 +392,10 @@ export function SearchFilters({ initialValues, onApply, onReset }: SearchFilters
               onFocus={() => setActivePopover("where")}
               onChange={(e) => {
                 setLocation(e.target.value);
+                if (nearby) setNearby(false);
                 setActivePopover("where");
               }}
-              placeholder="Search destinations"
+              placeholder={nearby ? "Nearby stays" : "Search destinations"}
               className="mt-0.5 w-full bg-transparent text-[13px] text-ink placeholder:text-ink-muted focus:outline-none"
             />
           </label>
@@ -443,7 +464,12 @@ export function SearchFilters({ initialValues, onApply, onReset }: SearchFilters
                   key={title}
                   type="button"
                   onClick={() => {
+                    if (title === "Nearby") {
+                      handleNearMe();
+                      return;
+                    }
                     setLocation(query);
+                    setNearby(false);
                     setActivePopover("when");
                   }}
                   className="flex w-full items-center gap-3.5 rounded-xl px-3 py-2.5 text-left transition hover:bg-surface-soft"
@@ -615,64 +641,86 @@ export function SearchFilters({ initialValues, onApply, onReset }: SearchFilters
           </div>
         )}
 
-        {/* Compact optional price controls shown only when toggled or filtered */}
-        {(showPriceFilters ||
-          Boolean(
-            location || minPrice || maxPrice || totalGuests > 0 || propertyType || checkIn || checkOut,
-          )) && (
-          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowPriceFilters((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium transition ${
-                showPriceFilters
-                  ? "border-ink bg-surface-soft text-ink"
-                  : "border-neutral-300 bg-white text-ink-muted hover:border-ink hover:text-ink"
-              }`}
-            >
-              <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-              Price filter
-            </button>
+        {/* Compact quick actions + optional price controls */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={handleNearMe}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium transition ${
+              nearby
+                ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
+                : "border-neutral-300 bg-white text-ink-muted hover:border-ink hover:text-ink"
+            }`}
+          >
+            <Navigation className="h-3 w-3" aria-hidden="true" />
+            Near me
+          </button>
 
-            {showPriceFilters && (
-              <>
-                <label className="flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-xs">
-                  <span className="font-semibold text-ink">Min ($)</span>
-                  <input
-                    id="filter-min-price"
-                    type="text"
-                    inputMode="numeric"
-                    value={minPrice}
-                    onChange={(e) => setMinPrice(e.target.value.replace(/[^0-9]/g, ""))}
-                    placeholder="Any"
-                    className="w-14 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none"
-                  />
-                </label>
-                <label className="flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-xs">
-                  <span className="font-semibold text-ink">Max ($)</span>
-                  <input
-                    id="filter-max-price"
-                    type="text"
-                    inputMode="numeric"
-                    value={maxPrice}
-                    onChange={(e) => setMaxPrice(e.target.value.replace(/[^0-9]/g, ""))}
-                    placeholder="Any"
-                    className="w-14 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none"
-                  />
-                </label>
-              </>
-            )}
+          {(showPriceFilters ||
+            Boolean(
+              location ||
+                nearby ||
+                minPrice ||
+                maxPrice ||
+                totalGuests > 0 ||
+                propertyType ||
+                checkIn ||
+                checkOut,
+            )) && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowPriceFilters((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium transition ${
+                  showPriceFilters
+                    ? "border-ink bg-surface-soft text-ink"
+                    : "border-neutral-300 bg-white text-ink-muted hover:border-ink hover:text-ink"
+                }`}
+              >
+                <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+                Price filter
+              </button>
 
-            <button
-              type="button"
-              onClick={handleReset}
-              className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white px-3 py-1 text-xs font-medium text-ink-muted transition hover:border-ink hover:text-ink"
-            >
-              <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              Clear
-            </button>
-          </div>
-        )}
+              {showPriceFilters && (
+                <>
+                  <label className="flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-xs">
+                    <span className="font-semibold text-ink">Min ($)</span>
+                    <input
+                      id="filter-min-price"
+                      type="text"
+                      inputMode="numeric"
+                      value={minPrice}
+                      onChange={(e) => setMinPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                      placeholder="Any"
+                      className="w-14 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1 text-xs">
+                    <span className="font-semibold text-ink">Max ($)</span>
+                    <input
+                      id="filter-max-price"
+                      type="text"
+                      inputMode="numeric"
+                      value={maxPrice}
+                      onChange={(e) => setMaxPrice(e.target.value.replace(/[^0-9]/g, ""))}
+                      placeholder="Any"
+                      className="w-14 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none"
+                    />
+                  </label>
+                </>
+              )}
+
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex items-center gap-1 rounded-full border border-neutral-300 bg-white px-3 py-1 text-xs font-medium text-ink-muted transition hover:border-ink hover:text-ink"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                Clear
+              </button>
+            </>
+          )}
+        </div>
       </form>
     </div>
   );
