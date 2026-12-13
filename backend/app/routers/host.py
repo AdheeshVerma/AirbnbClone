@@ -34,6 +34,14 @@ def list_host_listings(
 def list_host_bookings(
     current_user: CurrentUser,
     booking_service: Annotated[BookingService, Depends(get_booking_service)],
+    media_service: Annotated[MediaService, Depends(get_media_service)],
 ) -> list[BookingDetailResponse]:
     bookings = booking_service.list_host_bookings(host=current_user)
-    return [BookingDetailResponse.model_validate(b) for b in bookings]
+    signed: list[BookingDetailResponse] = []
+    for item in bookings:
+        detail = BookingDetailResponse.model_validate(item)
+        signed_listing = detail.listing.model_copy(
+            update={"image_url": media_service.resolve_image_url(detail.listing.image_url)}
+        )
+        signed.append(detail.model_copy(update={"listing": signed_listing}))
+    return signed

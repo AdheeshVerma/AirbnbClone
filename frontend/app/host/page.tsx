@@ -217,30 +217,33 @@ export default function HostDashboardPage() {
             {listings.map((listing) => (
               <article
                 key={listing.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-surface-border bg-white shadow-sm sm:flex-row"
+                className="flex flex-col overflow-hidden rounded-2xl border border-surface-border bg-white shadow-sm sm:h-36 sm:flex-row"
               >
-                <Link href={`/listing/${listing.id}`} className="sm:w-44 shrink-0">
+                <Link
+                  href={`/listing/${listing.id}`}
+                  className="h-44 w-full shrink-0 overflow-hidden bg-surface-soft sm:h-full sm:w-48"
+                >
                   <img
                     src={listing.image_url}
                     alt={listing.title}
-                    className="h-40 w-full object-cover sm:h-full"
+                    className="h-full w-full object-cover"
                   />
                 </Link>
-                <div className="flex flex-1 flex-col justify-between p-4">
-                  <div>
+                <div className="flex min-w-0 flex-1 flex-col justify-between p-4">
+                  <div className="min-w-0">
                     <Link
                       href={`/listing/${listing.id}`}
-                      className="font-semibold text-ink hover:underline"
+                      className="block truncate font-semibold text-ink hover:underline"
                     >
                       {listing.title}
                     </Link>
-                    <p className="text-xs text-ink-muted">{listing.location}</p>
-                    <p className="mt-2 text-sm font-semibold text-ink">
+                    <p className="truncate text-xs text-ink-muted">{listing.location}</p>
+                    <p className="mt-1.5 text-sm font-semibold text-ink">
                       {formatCurrencyCents(listing.price_per_night_cents)}
                       <span className="font-normal text-ink-muted"> / night</span>
                     </p>
                   </div>
-                  <div className="mt-4 flex items-center gap-2">
+                  <div className="mt-3 flex items-center gap-2">
                     <button
                       type="button"
                       disabled={busyId === listing.id}
