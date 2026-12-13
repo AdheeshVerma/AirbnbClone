@@ -2,11 +2,12 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Map as MapIcon } from "lucide-react";
 
 import { ExploreExtras } from "@/components/explore-extras";
 import { ListingCard } from "@/components/listing-card";
 import { SearchFilters, type FilterFormValues } from "@/components/search-filters";
+import { StaticMapPanel } from "@/components/static-map-panel";
 import { fetchListings } from "@/features/listings/api";
 import type { ListingSummary, PaginatedListings } from "@/features/listings/schemas";
 import { getUserFacingErrorMessage } from "@/lib/api-error";
@@ -66,12 +67,15 @@ function ExploreContent() {
       propertyType: searchParams.get("propertyType") ?? "",
       checkIn: searchParams.get("checkIn") ?? "",
       checkOut: searchParams.get("checkOut") ?? "",
+      nearby: searchParams.get("nearby") === "1",
     }),
     [searchParams],
   );
 
+  const showMapEligible = Boolean(currentFilters.location || currentFilters.nearby);
   const hasActiveFilter = Boolean(
     currentFilters.location ||
+      currentFilters.nearby ||
       currentFilters.minPrice ||
       currentFilters.maxPrice ||
       currentFilters.guests ||
@@ -83,6 +87,8 @@ function ExploreContent() {
   const [data, setData] = useState<PaginatedListings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showMap, setShowMap] = useState(true);
+  const [hoveredListingId, setHoveredListingId] = useState<number | null>(null);
 
   const loadListings = useCallback(async () => {
     setLoading(true);
@@ -116,7 +122,11 @@ function ExploreContent() {
 
   const updateQuery = (values: FilterFormValues, nextPage = 1) => {
     const params = new URLSearchParams();
-    if (values.location.trim()) params.set("location", values.location.trim());
+    if (values.location.trim()) {
+      params.set("location", values.location.trim());
+    } else if (values.nearby) {
+      params.set("nearby", "1");
+    }
     if (values.minPrice.trim()) params.set("minPrice", values.minPrice.trim());
     if (values.maxPrice.trim()) params.set("maxPrice", values.maxPrice.trim());
     if (values.guests.trim()) params.set("guests", values.guests.trim());
@@ -209,14 +219,54 @@ function ExploreContent() {
             </>
           ) : (
             <div className="space-y-4">
-              <p className="text-xs font-medium text-ink-muted">
-                {data.total} {data.total === 1 ? "stay" : "stays"} found
-              </p>
-              <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
-                {data.items.map((listing) => (
-                  <ListingCard key={listing.id} listing={listing} />
-                ))}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-medium text-ink-muted">
+                  {data.total} {data.total === 1 ? "stay" : "stays"}
+                  {currentFilters.nearby
+                    ? " near you"
+                    : currentFilters.location
+                      ? ` in "${currentFilters.location}"`
+                      : " found"}
+                </p>
+                {showMapEligible && (
+                  <button
+                    type="button"
+                    onClick={() => setShowMap((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-surface-border bg-white px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm transition hover:border-ink"
+                  >
+                    <MapIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    {showMap ? "Hide map" : "Show map"}
+                  </button>
+                )}
               </div>
+
+              {showMapEligible && showMap ? (
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_440px] xl:grid-cols-[minmax(0,1fr)_520px]">
+                  <div className="grid grid-cols-2 content-start gap-x-3.5 gap-y-5 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+                    {data.items.map((listing) => (
+                      <div
+                        key={listing.id}
+                        onMouseEnter={() => setHoveredListingId(listing.id)}
+                        onMouseLeave={() => setHoveredListingId(null)}
+                      >
+                        <ListingCard listing={listing} />
+                      </div>
+                    ))}
+                  </div>
+                  <StaticMapPanel
+                    listings={data.items}
+                    locationLabel={currentFilters.location}
+                    isNearby={currentFilters.nearby}
+                    hoveredListingId={hoveredListingId}
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-x-3.5 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7">
+                  {data.items.map((listing) => (
+                    <ListingCard key={listing.id} listing={listing} />
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
