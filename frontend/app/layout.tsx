@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import "@/app/globals.css";
+import { AssessmentDisclaimerModal } from "@/components/assessment-disclaimer-modal";
 import { AuthModal } from "@/components/auth-modal";
 import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 </main>
                 <Footer />
                 <AuthModal />
+                <AssessmentDisclaimerModal />
               </WishlistProvider>
             </UserProvider>
           </ToastProvider>
